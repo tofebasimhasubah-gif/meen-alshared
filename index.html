@@ -234,7 +234,7 @@
     }
 
     // ==========================================
-    // 3. الكاتيجوريات الـ 14 (7 مجانية + 7 VIP) حسب طلبك بالضبط
+    // 3. الكاتيجوريات الـ 14 (7 مجانية + 7 VIP) حسب شروطك بالضبط
     // ==========================================
     const TOPICS = [
       // --- الكاتيجوريات المجانية (7) ---
@@ -399,10 +399,33 @@
         id: 'arab_youtubers',
         name: 'اليوتيوبر العرب',
         vip: true,
-        words: ['أبو فلة', 'بندريتا', 'شونق بونق', 'عادل (اوبلز)', 'سحس', 'دربحة', 'مساعد الفوزان', 'طربون', 'ماهركو', 'فواز (فالكونز)', 'خالد كويت (بيكس)', 'عبدالله الأوجي'],
+        // حصرياً: أعضاء فالكونز + باور + تي يو (TU) + بيكس (PEAKS) + عبدالله الأوجي + يوتيوبر عرب فوق 3 مليون مشترك
+        words: [
+          'بندريتا',
+          'أبو فلة',
+          'شونق بونق',
+          'عزيز (فالكونز)',
+          'فواز (فالكونز)',
+          'أوبلز (عادل)',
+          'سحس',
+          'طربون',
+          'ماهركو',
+          'دربحة',
+          'مساعد الفوزان',
+          'دحومي 999',
+          'ثنيان خالد',
+          'سيد (شبكة العاب العرب)',
+          'مصطفى جيم أوفر',
+          'أحمد أبو الرب',
+          'عمر فاروق',
+          'نور ستارز',
+          'أنس وأصالة',
+          'ناجي القاق',
+          'عبدالله الأوجي'
+        ],
         innocentQuestions: [
           'محتواه ألعاب وقيمنق وتحديات حماسية ولا فلوقات وتجارب أكل وسفر؟',
-          'هل هو من نجوم كلان باور أو فالكونز أو بيكس ولا صانع محتوى مستقل؟',
+          'هل هو من نجوم كلان فالكونز أو باور أو تي يو أو بيكس ولا صانع محتوى مستقل؟',
           'أسلوبه يعتمد على الكوميديا وردات الفعل ولا الهدوء والاحتراف؟',
           'مشهور ببثوثه المباشرة الطويلة ولا مقاطع اليوتيوب الممنتجة؟'
         ],
@@ -583,6 +606,8 @@
     // ==========================================
     // 5. حالة التطبيق المحلية (State)
     // ==========================================
+    const hasSeenTutorialBefore = localStorage.getItem('shard_tutorial_seen') === 'true';
+
     const state = {
       theme: localStorage.getItem('shard_theme') || 'dark',
       myId: localStorage.getItem('shard_uid') || ('p_' + Math.random().toString(36).substr(2, 9)),
@@ -605,6 +630,8 @@
       halfTruthResult: null,
       showVipModal: false,
       showHostModal: false,
+      // نافذة تعليم اللعبة النصية (تفتح تلقائياً لأول مرة فقط، ومتاحة دائماً من الرئيسية)
+      showTutorialModal: !hasSeenTutorialBefore,
       // حالة الصوت WebRTC
       micEnabled: false,
       localStream: null,
@@ -615,11 +642,18 @@
       signalRef: null,
       speakingMap: {},
       tickInterval: null,
-      lastPhaseKey: ''
+      lastPhaseKey: '',
+      lastTurnAutoAdvanceKey: ''
     };
 
     localStorage.setItem('shard_uid', state.myId);
     document.documentElement.setAttribute('data-theme', state.theme);
+
+    function closeTutorialModal() {
+      localStorage.setItem('shard_tutorial_seen', 'true');
+      state.showTutorialModal = false;
+      render();
+    }
 
     function toggleTheme() {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -995,7 +1029,7 @@
           topicId: 'animals',
           enableDecoy: true,
           cardCount: 1,
-          discussionSeconds: 150
+          turnSeconds: 60
         },
         players: {
           [state.myId]: {
@@ -1066,6 +1100,7 @@
       state.currentRoomCode = code;
       state.wasMemberInRoom = false;
       state.lastPhaseKey = '';
+      state.lastTurnAutoAdvanceKey = '';
 
       try {
         const newUrl = window.location.pathname + '?room=' + code;
@@ -1118,6 +1153,7 @@
           state.myPersonalQuestionIdx = 0;
           state.halfTruthResult = null;
           state.cardTargetModal = null;
+          state.lastTurnAutoAdvanceKey = '';
         }
 
         state.roomData = data;
@@ -1210,16 +1246,18 @@
       if (!isHost() || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
       const round = state.roomData.round;
       const now = Date.now();
+      const defaultTurnMs = (round.turnDurationSeconds || 60) * 1000;
 
       if (round.isPaused) {
-        const remainingMs = round.pausedRemainingMs || 60000;
+        const remainingMs = round.pausedRemainingMs || defaultTurnMs;
         await db.ref(`rooms/${state.currentRoomCode}/round`).update({
           isPaused: false,
           pausedRemainingMs: null,
-          endsAt: now + remainingMs
+          turnEndsAt: now + remainingMs
         });
       } else {
-        const remainingMs = Math.max(5000, (round.endsAt || now) - now);
+        const currentEnd = round.turnEndsAt || round.endsAt || now;
+        const remainingMs = Math.max(3000, currentEnd - now);
         await db.ref(`rooms/${state.currentRoomCode}/round`).update({
           isPaused: true,
           pausedRemainingMs: remainingMs
@@ -1234,36 +1272,56 @@
         const nextRem = (round.pausedRemainingMs || 30000) + extraSeconds * 1000;
         await db.ref(`rooms/${state.currentRoomCode}/round/pausedRemainingMs`).set(nextRem);
       } else {
-        const base = Math.max(Date.now(), round.endsAt || Date.now());
-        await db.ref(`rooms/${state.currentRoomCode}/round/endsAt`).set(base + extraSeconds * 1000);
+        const base = Math.max(Date.now(), round.turnEndsAt || round.endsAt || Date.now());
+        await db.ref(`rooms/${state.currentRoomCode}/round/turnEndsAt`).set(base + extraSeconds * 1000);
       }
-      setAlert(`⏱️ تم تمديد وقت النقاش +${extraSeconds} ثانية!`, 'success');
+      setAlert(`⏱️ تم تمديد وقت السؤال الحالي +${extraSeconds} ثانية!`, 'success');
     }
 
-    // حساب السائل والمسؤول الحاليين في دور السؤال
+    // حساب السائل والمسؤول الحاليين في دور السؤال وسقف الأسئلة (عدد اللاعبين × 2)
     function getCurrentTurnInfo(round, playersMap) {
       const order = (round?.turnOrder || []).filter(pid => playersMap?.[pid]);
       const tIdx = round?.turnIndex || 0;
-      if (order.length < 2) return { askerId: null, targetId: null, askerPlayer: null, targetPlayer: null, tIdx };
-      const askerId = order[tIdx % order.length];
-      const targetId = order[(tIdx + 1) % order.length];
+      const activeCount = order.length;
+      const maxQuestions = round?.maxQuestions || (activeCount * 2);
+      if (activeCount < 2) {
+        return { askerId: null, targetId: null, askerPlayer: null, targetPlayer: null, tIdx, maxQuestions };
+      }
+      const askerId = order[tIdx % activeCount];
+      // في اللفة الثانية نغيّر الإزاحة حتى يسأل اللاعب شخصاً مختلفاً
+      const shift = Math.floor(tIdx / activeCount) % (activeCount - 1);
+      const targetId = order[(tIdx + 1 + shift) % activeCount];
       return {
         askerId,
         targetId,
         askerPlayer: playersMap[askerId] || null,
         targetPlayer: playersMap[targetId] || null,
-        tIdx
+        tIdx,
+        maxQuestions
       };
     }
 
-    async function advanceQuestionTurn() {
+    async function advanceQuestionTurn(isAutoFromTimer = false) {
       if (!state.currentRoomCode || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
       const round = state.roomData.round;
-      const { askerId, tIdx } = getCurrentTurnInfo(round, state.roomData.players);
+      const { askerId, tIdx, maxQuestions } = getCurrentTurnInfo(round, state.roomData.players);
       if (!askerId) return;
-      if (state.myId !== askerId && !isHost()) return;
+      if (!isAutoFromTimer && state.myId !== askerId && !isHost()) return;
 
-      await db.ref(`rooms/${state.currentRoomCode}/round/turnIndex`).set(tIdx + 1);
+      const nextIdx = tIdx + 1;
+      // عند اكتمال جميع الأسئلة (عدد اللاعبين × 2) تنتقل اللعبة تلقائياً للتصويت
+      if (nextIdx >= maxQuestions) {
+        await forceStartVoting();
+        return;
+      }
+
+      const turnDurationSec = round.turnDurationSeconds || state.roomData.settings?.turnSeconds || 60;
+      await db.ref(`rooms/${state.currentRoomCode}/round`).update({
+        turnIndex: nextIdx,
+        isPaused: false,
+        pausedRemainingMs: null,
+        turnEndsAt: Date.now() + turnDurationSec * 1000
+      });
     }
 
     // استخراج بطاقات القوى الخاصة من الجولة (يدعم 1 أو 2)
@@ -1295,6 +1353,8 @@
       const decoyId = enableDecoy ? shuffledPlayers[1].id : null;
 
       const turnOrder = [...playersList].sort(() => Math.random() - 0.5).map(p => p.id);
+      const maxQuestions = playersList.length * 2;
+      const turnDurationSeconds = state.roomData.settings?.turnSeconds || 60;
 
       // تحديد عدد البطاقات في الجولة (2 مسموح فقط إذا كان العدد 4 لاعبين أو أكثر)
       const requestedCards = state.roomData.settings?.cardCount || 1;
@@ -1372,7 +1432,6 @@
         }
       }
 
-      const discussionSeconds = state.roomData.settings?.discussionSeconds || 150;
       const roundId = 'r_' + Date.now();
 
       const roundPayload = {
@@ -1386,9 +1445,11 @@
         decoyId,
         turnOrder,
         turnIndex: 0,
+        maxQuestions,
+        turnDurationSeconds,
         isPaused: false,
         pausedRemainingMs: null,
-        endsAt: Date.now() + discussionSeconds * 1000,
+        turnEndsAt: Date.now() + turnDurationSeconds * 1000,
         votes: {},
         rogueGuess: null,
         secretChat: {},
@@ -1648,7 +1709,7 @@
     }
 
     // ==========================================
-    // 11. حلقة المؤقت التلقائية
+    // 11. حلقة المؤقت التلقائية (مؤقت مستقل لكل سؤال)
     // ==========================================
     function setupTimerLoop() {
       if (state.tickInterval) return;
@@ -1660,10 +1721,12 @@
         const now = Date.now();
         const phaseKey = `${round.roundId}_${data.status}`;
 
-        if (data.status === 'playing' && round.endsAt && !round.isPaused) {
-          if (now >= round.endsAt && isHost() && state.lastPhaseKey !== phaseKey) {
-            state.lastPhaseKey = phaseKey;
-            forceStartVoting();
+        if (data.status === 'playing' && !round.isPaused) {
+          const turnDeadline = round.turnEndsAt || round.endsAt || 0;
+          const turnKey = `${round.roundId}_turn_${round.turnIndex || 0}`;
+          if (turnDeadline && now >= turnDeadline && isHost() && state.lastTurnAutoAdvanceKey !== turnKey) {
+            state.lastTurnAutoAdvanceKey = turnKey;
+            advanceQuestionTurn(true);
           }
         } else if (data.status === 'voting') {
           const playersCount = Object.keys(data.players || {}).length;
@@ -1689,7 +1752,7 @@
             timerEl.textContent = pLeft + ' ث ⏸️';
           } else {
             let targetTs = 0;
-            if (data.status === 'playing') targetTs = round.endsAt || 0;
+            if (data.status === 'playing') targetTs = round.turnEndsAt || round.endsAt || 0;
             else if (data.status === 'voting') targetTs = round.votingEndsAt || 0;
             else if (data.status === 'rogue_guess') targetTs = round.guessEndsAt || 0;
             const left = Math.max(0, Math.ceil((targetTs - now) / 1000));
@@ -1757,9 +1820,12 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button onclick="state.showVipModal = true; render();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.isVip ? 'bg-amber-500/25 text-amber-500 border border-amber-500/40' : 'elevated-surface'}">
-              ${state.isVip ? '👑 VIP مفعّل' : '🔓 تفعيل VIP'}
+          <div class="flex items-center gap-1.5">
+            <button onclick="state.showTutorialModal = true; render();" class="px-2.5 py-1.5 rounded-xl elevated-surface text-xs font-extrabold text-sky-400" title="طريقة اللعب">
+              📖 تعليم
+            </button>
+            <button onclick="state.showVipModal = true; render();" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold ${state.isVip ? 'bg-amber-500/25 text-amber-500 border border-amber-500/40' : 'elevated-surface'}">
+              ${state.isVip ? '👑 VIP' : '🔓 VIP'}
             </button>
             <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl elevated-surface flex items-center justify-center text-sm font-bold" title="تغيير المظهر">
               ${state.theme === 'dark' ? '☀️' : '🌙'}
@@ -1848,6 +1914,7 @@
               </div>
             </div>
           </main>
+          ${renderTutorialModal()}
           ${renderVipModal()}
         `;
         return;
@@ -1904,6 +1971,7 @@
         const takenAvatars = playersList.filter(p => p.id !== state.myId).map(p => p.avatar);
         const canUseTwoCards = playersList.length >= 4;
         const currentCardCount = (canUseTwoCards && data.settings?.cardCount === 2) ? 2 : 1;
+        const currentTurnSeconds = data.settings?.turnSeconds || 60;
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4 mb-3">
@@ -1978,6 +2046,22 @@
                 </div>
               </div>
 
+              <!-- تحكم الهوست بوقت السؤال الواحد (التلقائي 60 ثانية) -->
+              <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface">
+                <div>
+                  <div class="text-xs font-black">⏱️ وقت كل سؤال</div>
+                  <div class="text-[10px] opacity-70">يتجدد مع كل سؤال (سقف الأسئلة: ${playersList.length * 2})</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  ${[30, 45, 60, 90].map(sec => `
+                    <button ${!host ? 'disabled' : `onclick="updateRoomSetting('turnSeconds', ${sec})"`}
+                      class="px-2 py-1.5 rounded-xl text-[11px] font-black ${currentTurnSeconds === sec ? 'bg-sky-500 text-slate-950' : 'bg-slate-700/60 opacity-75'}">
+                      ${sec}ث
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+
               <!-- تحكم الهوست بعدد بطاقات القوى في الجولة -->
               <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface">
                 <div>
@@ -2043,6 +2127,7 @@
 
         const turnInfo = getCurrentTurnInfo(round, data.players);
         const canAdvanceTurn = (state.myId === turnInfo.askerId || host);
+        const isLastQuestion = (turnInfo.tIdx + 1 >= turnInfo.maxQuestions);
 
         // التحقق هل يُسمح بتفعيل البطاقة في اللحظة الحالية أم مقفلة بالدور
         let cardRoleLockedMsg = '';
@@ -2062,7 +2147,7 @@
                 <div class="text-sm font-black text-emerald-500">${round.topicName}</div>
               </div>
               <div class="text-center">
-                <div class="text-[10px] opacity-70">${round.isPaused ? 'الوقت متوقف مؤقتاً' : 'الوقت المتبقي'}</div>
+                <div class="text-[10px] opacity-70">${round.isPaused ? 'الوقت متوقف مؤقتاً' : 'مؤقت السؤال الحالي'}</div>
                 <div id="live-timer" class="text-base font-black ${round.isPaused ? 'text-rose-500' : 'text-amber-500'}">-- ث</div>
               </div>
               ${host ? `
@@ -2084,13 +2169,13 @@
             ` : ''}
           </div>
 
-          <!-- بطاقة ترتيب الأسئلة (فلان يسأل فلان) -->
+          <!-- بطاقة ترتيب الأسئلة (فلان يسأل فلان + عداد سقف الأسئلة) -->
           ${turnInfo.askerPlayer && turnInfo.targetPlayer ? `
             <div class="card-surface rounded-2xl p-3 mb-3 border border-emerald-500/35">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-500 text-[10px] font-black shrink-0">
-                    دور السؤال #${turnInfo.tIdx + 1}
+                    سؤال ${turnInfo.tIdx + 1} / ${turnInfo.maxQuestions}
                   </span>
                   <div class="text-xs font-black truncate">
                     <span class="text-amber-500">${turnInfo.askerPlayer.name}</span>
@@ -2099,8 +2184,8 @@
                   </div>
                 </div>
                 ${canAdvanceTurn ? `
-                  <button onclick="advanceQuestionTurn()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] shrink-0">
-                    التالي ⏭️
+                  <button onclick="advanceQuestionTurn(false)" class="px-2.5 py-1.5 rounded-xl ${isLastQuestion ? 'bg-amber-500' : 'bg-emerald-500'} text-slate-950 font-black text-[11px] shrink-0">
+                    ${isLastQuestion ? 'للتصويت 🗳️' : 'التالي ⏭️'}
                   </button>
                 ` : ''}
               </div>
@@ -2455,7 +2540,53 @@
         ${screenBody}
         ${renderCardTargetModal()}
         ${renderHostModal()}
+        ${renderTutorialModal()}
         ${renderVipModal()}
+      `;
+    }
+
+    function renderTutorialModal() {
+      if (!state.showTutorialModal) return '';
+      return `
+        <div class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div class="card-surface rounded-3xl p-5 w-full max-w-sm max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🕵️‍♂️</span>
+                <h3 class="text-base font-black text-emerald-500">طريقة لعب «مين الشارد؟»</h3>
+              </div>
+              <button onclick="closeTutorialModal()" class="px-2.5 py-1 rounded-xl elevated-surface text-xs font-bold">
+                تخطي ✕
+              </button>
+            </div>
+
+            <div class="space-y-2.5 text-xs leading-relaxed mb-4">
+              <div class="p-3 rounded-2xl elevated-surface">
+                <div class="font-black text-emerald-400 mb-0.5">1. الأدوار السرية</div>
+                <p class="opacity-85">الجميع يعرف <strong>الكلمة السرية</strong> ما عدا لاعب واحد هو <strong>«الشارد»</strong> يحاول التمويه وكأنّه فاهم السالفة! (وفي الجولات الكبيرة قد يظهر <strong>«المشتّت»</strong> لمساعدة الشارد).</p>
+              </div>
+
+              <div class="p-3 rounded-2xl elevated-surface">
+                <div class="font-black text-amber-400 mb-0.5">2. جولة الأسئلة الذكية</div>
+                <p class="opacity-85">اللعبة تحدد من يسأل من بالترتيب بمؤقت مستقل لكل سؤال. اسأل أسئلة ذكية تكشف الشارد بدون ما تحرق الكلمة السرية له!</p>
+              </div>
+
+              <div class="p-3 rounded-2xl elevated-surface">
+                <div class="font-black text-sky-400 mb-0.5">3. بطاقات القوى الخاصة 🃏</div>
+                <p class="opacity-85">في كل جولة تُوزّع بطاقات قوى عشوائية (مثل: حصانة البراءة، نعم أو لا فقط، تحويل السؤال، أو استبعاد خيار) تقلب موازين اللعب.</p>
+              </div>
+
+              <div class="p-3 rounded-2xl elevated-surface">
+                <div class="font-black text-rose-400 mb-0.5">4. التصويت وتخمين الشارد</div>
+                <p class="opacity-85">في النهاية تصوّتون لكشف الشارد، وحتى لو انكشف تبقى للشارد فرصة أخيرة لتخمين الكلمة السرية وخطف النقاط!</p>
+              </div>
+            </div>
+
+            <button onclick="closeTutorialModal()" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black text-sm shadow-lg">
+              فهمت، ابدأ اللعب الآن 🚀
+            </button>
+          </div>
+        </div>
       `;
     }
 
