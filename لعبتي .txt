@@ -1,0 +1,3183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مين الشارد؟ | لعبة المجلس والأونلاين</title>
+  <!-- خط Cairo العربي -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-page: #0a0f1d;
+      --bg-card: rgba(17, 25, 44, 0.92);
+      --bg-elevated: #19243e;
+      --bg-input: #0d1527;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --emerald-accent: #10b981;
+      --gold-accent: #f59e0b;
+      --shadow-card: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+    }
+
+    html[data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-card: rgba(255, 255, 255, 0.97);
+      --bg-elevated: #e2e8f0;
+      --bg-input: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --emerald-accent: #059669;
+      --gold-accent: #d97706;
+      --shadow-card: 0 10px 25px -6px rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.16s ease, border-color 0.2s ease;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.09) 0%, transparent 45%),
+        radial-gradient(circle at 88% 88%, rgba(245, 158, 11, 0.09) 0%, transparent 45%);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    .theme-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+    }
+
+    .theme-elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .theme-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+
+    .theme-text { color: var(--text-main); }
+    .theme-muted { color: var(--text-muted); }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-emerald:active { transform: scale(0.97); }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px -6px rgba(245, 158, 11, 0.45);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    .btn-gold:active { transform: scale(0.97); }
+
+    /* بطاقة بورتريه الحيوان */
+    .avatar-card {
+      background-color: var(--bg-elevated);
+      border: 2px solid var(--border-subtle);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .avatar-card.selected {
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+      transform: translateY(-2px);
+    }
+    .avatar-card.playing-sound {
+      transform: scale(1.07);
+      border-color: var(--emerald-accent);
+    }
+    .avatar-card.taken {
+      opacity: 0.42;
+      filter: grayscale(0.75);
+      cursor: not-allowed;
+    }
+
+    @keyframes wavePulse {
+      0% { transform: scale(0.88); opacity: 0.95; }
+      100% { transform: scale(1.48); opacity: 0; }
+    }
+    .sound-wave-ring {
+      position: absolute;
+      inset: -3px;
+      border-radius: 9999px;
+      border: 2.5px solid #10b981;
+      animation: wavePulse 0.65s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* بطاقة الدور ثلاثية الأبعاد */
+    .perspective-1000 { perspective: 1000px; }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      min-height: 295px;
+      transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-card-inner.flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front, .flip-card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* حلقة المتحدث الصوتي */
+    @keyframes speakingGlow {
+      0%, 100% { box-shadow: 0 0 0 2px #10b981, 0 0 14px rgba(16, 185, 129, 0.65); }
+      50% { box-shadow: 0 0 0 4px #34d399, 0 0 22px rgba(16, 185, 129, 0.95); }
+    }
+    .speaking-ring {
+      animation: speakingGlow 1s infinite ease-in-out;
+      border-color: #10b981 !important;
+    }
+
+    /* نبض صامت للقناة السرية */
+    @keyframes stealthPulse {
+      0%, 100% { border-color: rgba(168, 85, 247, 0.55); box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.25); }
+      50% { border-color: rgba(192, 132, 252, 0.95); box-shadow: 0 0 16px 2px rgba(168, 85, 247, 0.35); }
+    }
+    .stealth-alert {
+      animation: stealthPulse 1.4s infinite ease-in-out;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlide 0.28s ease-out forwards; }
+
+    .confetti {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      top: -15px;
+      z-index: 60;
+      pointer-events: none;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(720deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-3 px-3 sm:py-5">
+
+  <!-- حاوية صوتيات WebRTC المخفية -->
+  <div id="remoteAudioContainer" class="hidden"></div>
+
+  <!-- الحاوية الرئيسية -->
+  <main class="w-full max-w-[500px] mx-auto flex flex-col gap-3.5 pb-14">
+
+    <!-- الشريط العلوي الدائم -->
+    <header class="theme-card rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white font-black text-xl shadow">
+          ؟
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base sm:text-lg font-black theme-text leading-none">مين الشارد؟</h1>
+            <span id="vipHeaderBadge" class="hidden text-[10px] bg-amber-500/20 text-amber-500 border border-amber-500/40 px-1.5 py-0.5 rounded font-black">VIP</span>
+          </div>
+          <span class="text-[11px] text-emerald-500 font-bold">لعبة المجلس والأونلاين</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- زر تبديل الوضع الداكن / الوضع الفاتح -->
+        <button id="btnToggleTheme" onclick="toggleTheme()" title="تبديل المظهر"
+          class="px-2.5 h-9 rounded-xl theme-elevated text-xs font-extrabold theme-text flex items-center gap-1 hover:opacity-90">
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel" class="hidden sm:inline">فاتح</span>
+        </button>
+
+        <!-- زر كتم المؤثرات الصوتية وأصوات الحيوانات -->
+        <button id="btnToggleSfx" onclick="toggleSfx()" title="المؤثرات الصوتية"
+          class="w-9 h-9 rounded-xl theme-elevated theme-text flex items-center justify-center text-sm">
+          🔊
+        </button>
+
+        <!-- زر المتجر -->
+        <button onclick="openModal('storeModal')"
+          class="px-2.5 h-9 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-xs font-extrabold border border-amber-500/30">
+          👑 المتجر
+        </button>
+
+        <!-- زر القوانين -->
+        <button onclick="openModal('rulesModal')"
+          class="w-9 h-9 rounded-xl theme-elevated theme-text flex items-center justify-center text-xs font-black">
+          ؟
+        </button>
+      </div>
+    </header>
+
+    <!-- شريط الغرفة العلوي (يظهر فقط بعد دخول غرفة) -->
+    <div id="persistentRoomBar" class="hidden theme-card rounded-2xl p-3 border border-emerald-500/30 flex flex-col gap-2.5 animate-in">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 theme-elevated px-2.5 py-1 rounded-xl border border-amber-500/40">
+            <span class="text-[11px] theme-muted font-bold">الرمز:</span>
+            <span id="topRoomCode" class="text-amber-500 font-black tracking-widest text-sm select-all">----</span>
+          </div>
+          <span id="roomModeBadge" class="text-[11px] font-black px-2.5 py-1 rounded-xl border">
+            🏠 وضع المجلس - بدون مايك
+          </span>
+          <span id="roomLockedTopBadge" class="hidden text-[10px] font-black px-2 py-1 rounded-xl bg-red-500/15 border border-red-500/30 text-red-500">
+            🔒 مقفلة
+          </span>
+        </div>
+        <button onclick="leaveRoom()" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-500 border border-red-500/30 text-xs font-extrabold shrink-0">
+          خروج
+        </button>
+      </div>
+
+      <!-- شريط المحادثة الصوتية (يظهر فقط في وضع الأونلاين عن بُعد) -->
+      <div id="onlineVoiceSection" class="hidden flex-col gap-2">
+        <div class="theme-elevated rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 overflow-hidden">
+            <span class="text-base">🎙️</span>
+            <div class="truncate">
+              <span class="text-xs font-extrabold theme-text block">المحادثة الصوتية المباشرة</span>
+              <span id="voiceStatusText" class="text-[10px] theme-muted block truncate">اضغط لتفعيل المايك والتحدث مع الغرفة</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnJoinVoice" onclick="joinVoiceChat()" class="btn-emerald font-black text-xs px-3 py-2 rounded-xl">
+              تفعيل المايك
+            </button>
+            <button id="btnMuteMic" onclick="toggleLocalMute()" class="hidden px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 font-extrabold text-xs">
+              المايك مفتوح
+            </button>
+          </div>
+        </div>
+
+        <div id="voicePeersStrip" class="hidden flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- لوحة تحكم الهوست السريعة أثناء اللعب (تظهر للهوست فقط خارج اللوبي) -->
+      <div id="inGameHostBar" class="hidden pt-2 border-t flex items-center justify-between gap-2 flex-wrap" style="border-color: var(--border-subtle);">
+        <span class="text-[11px] font-black text-amber-500">👑 تحكم الهوست:</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnHostMuteAllInGame" onclick="hostMuteAllMics()" class="hidden px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 border border-red-500/30 text-[11px] font-extrabold">
+            🔇 كتم الجميع
+          </button>
+          <button onclick="openModal('hostPlayersModal')" class="px-2.5 py-1 rounded-lg theme-elevated theme-text text-[11px] font-extrabold">
+            👥 إدارة اللاعبين
+          </button>
+          <button onclick="hostReturnToLobby()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[11px] font-extrabold">
+            🔄 إنهاء الجولة
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- رسالة تنبيه الطرد (لا تظهر إلا عند الطرد الفعلي فقط) -->
+    <div id="kicked-banner" style="display: none;" class="rounded-xl px-4 py-3 text-xs font-extrabold text-center bg-red-500/15 border border-red-500/40 text-red-500 shadow-lg animate-in">
+      🚫 تم إخراجك من الغرفة بواسطة الهوست.
+    </div>
+
+    <!-- رسالة تنبيه عامة -->
+    <div id="globalToast" class="hidden rounded-xl px-4 py-3 text-xs font-extrabold text-center shadow-lg animate-in"></div>
+
+    <!-- ===================================================== -->
+    <!-- 1. الشاشة الرئيسية (HOME SCREEN)                        -->
+    <!-- ===================================================== -->
+    <section id="screen-home" class="flex flex-col gap-4 animate-in">
+      <div class="theme-card rounded-3xl p-5 flex flex-col gap-4">
+        <div class="text-center">
+          <h2 class="text-xl font-black theme-text">جهّز ملفك وادخل الجمعه</h2>
+          <p class="text-xs theme-muted mt-1">اضغط على أي حيوان لسماع صوته واختياره صورتك الرمزية</p>
+        </div>
+
+        <!-- شبكة بورتريهات الحيوانات الـ 8 -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-bold theme-muted">اختر صورتك الرمزية:</label>
+            <span id="selectedAnimalTag" class="text-[11px] font-black text-amber-500">أسد</span>
+          </div>
+          <div id="avatarGrid" class="grid grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- إدخال الاسم -->
+        <div>
+          <label class="text-xs font-bold theme-muted block mb-1.5">اسمك في اللعبة:</label>
+          <input id="playerNameInput" type="text" maxlength="15" placeholder="اكتب اسمك هنا..."
+            class="w-full theme-input rounded-xl px-4 py-3 text-sm font-bold placeholder-slate-400 focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <!-- اختيار نمط الغرفة -->
+        <div class="theme-elevated p-3.5 rounded-2xl flex flex-col gap-2.5">
+          <label class="text-xs font-black text-amber-500 block">اختر نمط الغرفة عند الإنشاء:</label>
+          <div class="grid grid-cols-1 gap-2">
+            <button type="button" id="modeBtnLocal" onclick="selectRoomMode('majlis')"
+              class="p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-right flex items-center justify-between">
+              <div>
+                <span class="text-xs font-black theme-text block">🏠 وضع الجلسة / المجلس (بدون مايك)</span>
+                <span class="text-[10px] theme-muted block mt-0.5">مجتمعين في مكان واحد؟ الكل يدخل من جواله بدون صوت وبدون صدى.</span>
+              </div>
+              <span id="modeCheckLocal" class="w-5 h-5 rounded-full bg-emerald-500 border-2 border-emerald-200 shrink-0"></span>
+            </button>
+
+            <button type="button" id="modeBtnOnline" onclick="selectRoomMode('online')"
+              class="p-3 rounded-xl border theme-card text-right flex items-center justify-between">
+              <div>
+                <span class="text-xs font-black theme-text block">🎙️ وضع الأونلاين عن بُعد (محادثة صوتية)</span>
+                <span class="text-[10px] theme-muted block mt-0.5">كل واحد في بيته؟ يفعّل المايك والصوت المباشر داخل الغرفة.</span>
+              </div>
+              <span id="modeCheckOnline" class="w-5 h-5 rounded-full border-2 border-slate-500 shrink-0"></span>
+            </button>
+          </div>
+
+          <button onclick="createRoom()" class="btn-emerald w-full py-3.5 rounded-xl font-black text-base flex items-center justify-center gap-2 mt-1">
+            <span>إنشاء غرفة جديدة</span>
+          </button>
+        </div>
+
+        <div class="relative flex py-0.5 items-center">
+          <div class="flex-grow border-t" style="border-color: var(--border-subtle);"></div>
+          <span class="flex-shrink mx-3 text-xs theme-muted font-bold">أو ادخل غرفة أخوياك</span>
+          <div class="flex-grow border-t" style="border-color: var(--border-subtle);"></div>
+        </div>
+
+        <!-- الانضمام برمز -->
+        <div class="flex gap-2">
+          <input id="joinCodeInput" type="text" maxlength="4" placeholder="رمز الغرفة (4 خانات)"
+            class="flex-1 theme-input rounded-xl px-3 py-3 text-center uppercase tracking-widest font-black text-amber-500 text-base placeholder-slate-400 focus:outline-none focus:border-amber-500" />
+          <button onclick="joinRoom()" class="btn-gold font-black px-5 py-3 rounded-xl text-sm shrink-0">
+            انضمام لغرفة
+          </button>
+        </div>
+      </div>
+
+      <!-- أزرار سريعة للمتجر وطريقة اللعب -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="openModal('storeModal')" class="theme-card p-3.5 rounded-2xl text-center border border-amber-500/30 hover:opacity-95">
+          <span class="text-xs font-black text-amber-500 block">👑 المتجر والباقات</span>
+          <span class="text-[10px] theme-muted">تفعيل كود VIP</span>
+        </button>
+        <button onclick="openModal('rulesModal')" class="theme-card p-3.5 rounded-2xl text-center hover:opacity-95">
+          <span class="text-xs font-black theme-text block">📖 طريقة اللعب</span>
+          <span class="text-[10px] theme-muted">القوانين والأدوار</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 2. صالة الانتظار ولوحة تحكم الهوست (LOBBY SCREEN)     -->
+    <!-- ===================================================== -->
+    <section id="screen-lobby" class="hidden flex-col gap-4 animate-in">
+      
+      <!-- بطاقة الدعوة -->
+      <div class="theme-card rounded-2xl p-4 flex items-center justify-between gap-3 border border-amber-500/25">
+        <div>
+          <span class="text-xs font-extrabold theme-text block">اعزم أخوياك للغرفة</span>
+          <span class="text-[11px] theme-muted">يرسل رابط مباشر يدخلهم الغرفة فوراً</span>
+        </div>
+        <button onclick="copyInviteLink()" class="btn-gold font-black text-xs px-3.5 py-2.5 rounded-xl shrink-0">
+          نسخ رابط الدعوة
+        </button>
+      </div>
+
+      <!-- اختيار الصورة الرمزية الفريدة داخل الغرفة (ممنوع التكرار) -->
+      <div class="theme-card rounded-2xl p-4 border border-emerald-500/25">
+        <div class="flex items-center justify-between mb-2.5">
+          <h3 class="text-xs font-black theme-text">اختيار صورتك الرمزية داخل الغرفة</h3>
+          <span class="text-[10px] font-black text-emerald-500 bg-emerald-500/15 px-2 py-0.5 rounded-full">ممنوع التكرار</span>
+        </div>
+        <div id="lobbyAvatarPickerGrid" class="grid grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- لوحة تحكم الهوست الحصرية في صالة الانتظار -->
+      <div id="lobbyHostControlPanel" class="hidden theme-card rounded-2xl p-4 border-2 border-amber-500/40 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="text-base">👑</span>
+            <h3 class="text-sm font-black text-amber-500">لوحة تحكم الهوست</h3>
+          </div>
+          <span class="text-[10px] theme-muted font-bold">صلاحيات إدارة الغرفة</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnHostLockRoom" onclick="hostToggleLockRoom()"
+            class="p-2.5 rounded-xl theme-elevated border text-xs font-extrabold flex items-center justify-center gap-1.5">
+            <span id="hostLockIcon">🔓</span>
+            <span id="hostLockLabel">الغرفة مفتوحة</span>
+          </button>
+
+          <button onclick="askResetScores()"
+            class="p-2.5 rounded-xl theme-elevated border text-xs font-extrabold theme-text flex items-center justify-center gap-1.5 hover:border-amber-500/40">
+            <span>🔄</span>
+            <span>تصفير النقاط</span>
+          </button>
+
+          <button id="btnHostMuteAllLobby" onclick="hostMuteAllMics()"
+            class="hidden col-span-2 p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-500 text-xs font-extrabold flex items-center justify-center gap-1.5">
+            <span>🔇</span>
+            <span>كتم مايكات جميع اللاعبين</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- قائمة اللاعبين المتصلين -->
+      <div class="theme-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-black theme-text">اللاعبون في الغرفة</h3>
+          <span id="lobbyPlayerCount" class="text-xs bg-emerald-500/15 text-emerald-500 px-2.5 py-0.5 rounded-full font-bold">1/8 لاعبين</span>
+        </div>
+        <div id="lobbyPlayersGrid" class="grid grid-cols-1 gap-2"></div>
+      </div>
+
+      <!-- إعدادات الجولة -->
+      <div class="theme-card rounded-2xl p-4 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black theme-text">إعدادات الجولة</h3>
+          <span id="hostControlBadge" class="text-[11px] text-amber-500 font-bold">أنت الهوست</span>
+        </div>
+
+        <!-- اختيار الموضوع -->
+        <div>
+          <span class="text-xs font-bold theme-muted block mb-2">اختر الموضوع:</span>
+          <div id="lobbyCategoriesGrid" class="grid grid-cols-2 gap-2 max-h-[250px] overflow-y-auto pl-1"></div>
+        </div>
+
+        <!-- حقول الموضوع المخصص للهوست -->
+        <div id="hostCustomTopicInputs" class="hidden theme-elevated p-3 rounded-xl border border-amber-500/30 flex flex-col gap-2">
+          <span class="text-[11px] font-black text-amber-500">إعداد الموضوع المخصص:</span>
+          <input id="customTopicTitleInput" type="text" maxlength="25" placeholder="اسم الموضوع (مثلاً: سيارات، مطاعم...)"
+            oninput="hostUpdateCustomTopic()"
+            class="w-full theme-input rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:border-amber-500" />
+          <input id="customTopicSecretInput" type="text" maxlength="25" placeholder="الكلمة السرية للجولة (لن يراها الشارد)"
+            oninput="hostUpdateCustomTopic()"
+            class="w-full theme-input rounded-lg px-3 py-2 text-xs font-bold focus:outline-none focus:border-amber-500" />
+        </div>
+
+        <!-- تفعيل دور المشتّت -->
+        <div class="flex items-center justify-between theme-elevated p-3 rounded-xl">
+          <div class="pl-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-black theme-text">دور «المشتّت»</span>
+              <span class="text-[10px] bg-amber-500/20 text-amber-500 px-1.5 py-0.5 rounded font-bold">4+ لاعبين</span>
+            </div>
+            <p id="lobbySaboteurHint" class="text-[10px] theme-muted mt-0.5">شريك سري يعرف الشارد ويدافع عنه + قناة كتابية سرية بينهما.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="lobbySaboteurToggle" onchange="hostUpdateSettings()" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-500/40 rounded-full peer peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+          </label>
+        </div>
+
+        <!-- اختيار مدة مؤقت النقاش -->
+        <div class="flex items-center justify-between theme-elevated p-3 rounded-xl">
+          <span class="text-xs font-black theme-text">مؤقت النقاش</span>
+          <div class="flex theme-input p-1 rounded-xl gap-1">
+            <button type="button" onclick="hostSetTimer(0)" data-timer="0" class="host-timer-btn px-2 py-1 rounded-lg text-[11px] font-bold">بدون</button>
+            <button type="button" onclick="hostSetTimer(60)" data-timer="60" class="host-timer-btn px-2 py-1 rounded-lg text-[11px] font-bold">60ث</button>
+            <button type="button" onclick="hostSetTimer(90)" data-timer="90" class="host-timer-btn px-2 py-1 rounded-lg text-[11px] font-bold">90ث</button>
+            <button type="button" onclick="hostSetTimer(120)" data-timer="120" class="host-timer-btn px-2 py-1 rounded-lg text-[11px] font-bold">120ث</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- زر البدء للهوست أو رسالة انتظار للبقية -->
+      <div id="hostStartContainer">
+        <button onclick="hostStartRound()" class="btn-emerald w-full py-4 rounded-2xl font-black text-base">
+          🚀 بدء الجولة
+        </button>
+      </div>
+      <div id="guestWaitBanner" class="hidden theme-card rounded-2xl p-4 text-center text-xs font-bold text-amber-500 border border-amber-500/25">
+        بانتظار صاحب الغرفة (الهوست) يبدأ الجولة...
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 3. شاشة البطاقة السرية التفاعلية (ROLE REVEAL)        -->
+    <!-- ===================================================== -->
+    <section id="screen-reveal" class="hidden flex-col gap-4 animate-in">
+      <div class="theme-card rounded-2xl px-4 py-3 flex items-center justify-between">
+        <span class="text-xs font-bold theme-muted">الموضوع: <strong id="revealCategoryName" class="text-amber-500">--</strong></span>
+        <span id="revealReadyBadge" class="text-xs font-black text-emerald-500 bg-emerald-500/15 px-2.5 py-1 rounded-lg">0/0 جاهزين</span>
+      </div>
+
+      <!-- البطاقة القابلة للقلب -->
+      <div class="perspective-1000 w-full cursor-pointer select-none" onclick="flipRoleCard()">
+        <div id="roleFlipCard" class="flip-card-inner">
+          <!-- الوجه الأمامي -->
+          <div class="flip-card-front theme-card border-2 border-amber-500/40 p-6 flex flex-col items-center justify-center text-center">
+            <div class="w-20 h-20 rounded-full bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-3xl font-black text-amber-500 mb-4">
+              ؟
+            </div>
+            <h2 class="text-2xl font-black theme-text mb-2">انقر لقلب بطاقتك</h2>
+            <p class="text-xs theme-muted max-w-xs">تأكد إن ما فيه أحد يطالع شاشتك قبل ما تكشف دورك السري!</p>
+          </div>
+
+          <!-- الوجه الخلفي -->
+          <div id="roleCardBackFace" class="flip-card-back theme-card p-6 flex flex-col items-center justify-center text-center border-2">
+            <span id="roleTagPill" class="text-xs font-black px-3 py-1 rounded-full mb-3">--</span>
+            <h3 id="roleHeadline" class="text-2xl font-black mb-2">--</h3>
+            <div id="roleSecretContainer" class="w-full theme-elevated rounded-2xl p-4 my-2">
+              <span id="roleSecretSub" class="text-xs theme-muted block mb-1">--</span>
+              <div id="roleSecretMain" class="text-2xl font-black">--</div>
+            </div>
+            <p id="roleGuidance" class="text-xs theme-muted leading-relaxed mt-2 max-w-xs">--</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnConfirmReady" onclick="markPlayerReady()" class="btn-emerald w-full py-4 rounded-2xl font-black text-base">
+        أنا جاهز للنقاش
+      </button>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 4. شاشة النقاش والأسئلة الذكية (DISCUSSION SCREEN)    -->
+    <!-- ===================================================== -->
+    <section id="screen-discussion" class="hidden flex-col gap-4 animate-in">
+      
+      <!-- شريط الموضوع والمؤقت -->
+      <div class="theme-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] theme-muted block">الموضوع الحالي</span>
+          <span id="discussCategoryName" class="text-base font-black text-emerald-500">--</span>
+        </div>
+        <div id="discussTimerBox" class="hidden text-left">
+          <span class="text-[10px] theme-muted block">الوقت المتبقي</span>
+          <span id="discussTimerText" class="text-2xl font-black text-amber-500 tabular-nums">60s</span>
+        </div>
+      </div>
+
+      <!-- بانر السؤال المعروض للجميع -->
+      <div id="broadcastQuestionBanner" class="hidden theme-card rounded-2xl p-4 border-2 border-amber-500/60 bg-amber-500/10 animate-in">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-black text-amber-500">سؤال مطروح للغرفة من <span id="broadcastSenderName">--</span>:</span>
+        </div>
+        <p id="broadcastQuestionContent" class="text-sm font-black theme-text leading-relaxed"></p>
+      </div>
+
+      <!-- بطاقة اقتراح من يسأل من -->
+      <div class="theme-card rounded-3xl p-5 text-center">
+        <span class="text-xs font-bold theme-muted block mb-3">اقتراح دور السؤال</span>
+        <div class="flex items-center justify-center gap-2.5">
+          <div class="flex-1 theme-elevated border border-emerald-500/30 rounded-2xl p-3 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] text-emerald-500 font-bold">يسأل</span>
+            <div id="pairAskerAvatar" class="w-11 h-11"></div>
+            <span id="pairAskerName" class="text-sm font-black theme-text truncate max-w-full">--</span>
+          </div>
+          <span class="text-amber-500 font-black text-base">⬅</span>
+          <div class="flex-1 theme-elevated border border-amber-500/30 rounded-2xl p-3 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] text-amber-500 font-bold">يجاوب</span>
+            <div id="pairTargetAvatar" class="w-11 h-11"></div>
+            <span id="pairTargetName" class="text-sm font-black theme-text truncate max-w-full">--</span>
+          </div>
+        </div>
+        <button id="btnNextPair" onclick="cycleQuestionPair()" class="mt-3 px-4 py-2 rounded-xl theme-elevated text-xs font-extrabold theme-text hover:opacity-85">
+          تبديل السائل والمجيب
+        </button>
+      </div>
+
+      <!-- أداة الأسئلة الذكية المخصصة للموضوع -->
+      <div class="theme-card rounded-3xl p-4 border border-amber-500/30 flex flex-col gap-3">
+        <button onclick="generateSmartQuestion()" class="btn-gold w-full py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2">
+          <span>💡</span>
+          <span>اقترح لي سؤال ذكي</span>
+        </button>
+
+        <div id="localSmartQuestionBox" class="hidden flex-col gap-2.5 theme-elevated p-3.5 rounded-2xl animate-in">
+          <p id="localSmartQuestionText" class="text-sm font-bold theme-text leading-relaxed"></p>
+          <button onclick="broadcastSmartQuestion()" class="w-full py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-500 text-xs font-black">
+            اعرض السؤال للجميع في الغرفة
+          </button>
+        </div>
+      </div>
+
+      <!-- زر إنهاء النقاش وبدء التصويت فوراً للهوست -->
+      <div id="hostVoteBtnContainer">
+        <button onclick="hostStartVoting()" class="w-full py-4 rounded-2xl bg-red-500 hover:bg-red-600 text-white font-black text-base shadow-lg">
+          🗳️ إنهاء النقاش وبدء التصويت فوراً
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 5. شاشة التصويت المباشر (VOTING SCREEN)               -->
+    <!-- ===================================================== -->
+    <section id="screen-voting" class="hidden flex-col gap-4 animate-in">
+      <div class="theme-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-black theme-text">وقت التصويت السري</h2>
+          <span class="text-xs theme-muted">اختر الشخص اللي تشك إنه «الشارد»</span>
+        </div>
+        <span id="voteCountStatus" class="text-xs font-black bg-amber-500/20 text-amber-500 px-3 py-1.5 rounded-xl">0/0 صوّتوا</span>
+      </div>
+
+      <div id="votingCandidatesList" class="flex flex-col gap-2.5"></div>
+
+      <button id="btnSubmitVote" disabled onclick="submitMyVote()" class="btn-emerald disabled:opacity-40 w-full py-4 rounded-2xl font-black text-base">
+        تأكيد التصويت
+      </button>
+
+      <div id="voteWaitingMsg" class="hidden theme-card rounded-2xl p-4 text-center text-xs font-bold text-emerald-500 border border-emerald-500/30">
+        تم تسجيل صوتك! بانتظار بقية اللاعبين...
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- القناة الكتابية السرية (الشارد × المشتّت فقط)          -->
+    <!-- مخفية تماماً عن اللاعبين العاديين                    -->
+    <!-- ===================================================== -->
+    <section id="secretAllianceChatPanel" class="hidden theme-card rounded-3xl p-4 border-2 border-purple-500/50 bg-purple-950/20 flex-col gap-3 animate-in">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 overflow-hidden">
+          <div id="secretPartnerAvatar" class="w-9 h-9 shrink-0"></div>
+          <div class="truncate">
+            <span class="text-xs font-black text-purple-400 block truncate">🕵️ قناة سرية: الشارد × المشتّت</span>
+            <span class="text-[10px] theme-muted block truncate">شريكك السري: <strong id="secretPartnerName" class="theme-text">--</strong> (مخفية عن البقية)</span>
+          </div>
+        </div>
+        <button type="button" onclick="toggleSecretChatBody()" id="btnToggleSecretCollapse"
+          class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[11px] font-black shrink-0">
+          إخفاء
+        </button>
+      </div>
+
+      <div id="secretChatCollapsibleBody" class="flex flex-col gap-2.5">
+        <!-- سجل الرسائل السرية -->
+        <div id="secretMessagesBox" class="theme-input rounded-2xl p-3 max-h-[145px] overflow-y-auto flex flex-col gap-1.5 text-xs">
+          <span class="text-[11px] theme-muted text-center py-2">أرسل همسة سرية لشريكك للتنسيق بدون صوت...</span>
+        </div>
+
+        <!-- رسائل تكتيكية سريعة بضغطة زر -->
+        <div id="secretQuickRepliesGrid" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- إدخال رسالة حرة -->
+        <form onsubmit="sendSecretChatMessage(event)" class="flex gap-2">
+          <input id="secretChatInput" type="text" maxlength="90" placeholder="اكتب همسة سرية لشريكك..."
+            class="flex-1 theme-input rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-purple-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shrink-0">
+            إرسال
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- 6. شاشة تخمين الشارد والنتائج النهائية (RESULTS)      -->
+    <!-- ===================================================== -->
+    <section id="screen-results" class="hidden flex-col gap-4 animate-in">
+      
+      <!-- بطاقة كشف الهوية -->
+      <div class="theme-card rounded-3xl p-5 text-center flex flex-col gap-3">
+        <span class="text-xs font-bold theme-muted">الشارد في هذه الجولة كان...</span>
+        <div class="py-2 flex flex-col items-center gap-2">
+          <div id="resultSharidAvatar" class="w-20 h-20"></div>
+          <span id="resultSharidName" class="text-3xl font-black text-red-500">--</span>
+        </div>
+
+        <div id="resultDistractorRow" class="hidden bg-amber-500/15 border border-amber-500/30 rounded-xl py-2 px-3 text-xs font-bold text-amber-500">
+          المشتّت (الشريك) كان: <strong id="resultDistractorName" class="font-black">--</strong>
+        </div>
+
+        <div id="resultVoteVerdict" class="p-3 rounded-2xl text-xs font-black"></div>
+
+        <!-- تفصيل الأصوات -->
+        <div class="theme-elevated rounded-2xl p-3 text-right">
+          <span class="text-[11px] font-bold theme-muted block mb-2">تفاصيل الأصوات:</span>
+          <div id="resultVotesList" class="flex flex-col gap-1.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- مرحلة تخمين الشارد للكلمة من بين 8 خيارات -->
+      <div id="sharidGuessCard" class="theme-card rounded-3xl p-5 border-2 border-amber-500/40 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-amber-500">فرصة الشارد الأخيرة!</span>
+          <span id="guessTimerBadge" class="text-xs font-black bg-red-500/20 text-red-500 px-2.5 py-1 rounded-lg tabular-nums">20s</span>
+        </div>
+        <p id="guessInstructionText" class="text-xs theme-muted leading-relaxed">
+          بانتظار <strong id="guessSharidTargetName" class="theme-text">--</strong> يخمن الكلمة السرية...
+        </p>
+        <div id="guessOptionsGrid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- ملخص النقاط النهائي -->
+      <div id="finalScoreboardCard" class="hidden theme-card rounded-3xl p-5 border border-emerald-500/30 flex flex-col gap-4 animate-in">
+        <div class="text-center">
+          <div id="guessResultBanner" class="p-3 rounded-xl text-xs font-black mb-2"></div>
+          <span class="text-xs theme-muted">الكلمة السرية كانت:</span>
+          <div id="finalRevealedWord" class="text-2xl font-black text-emerald-500 mt-0.5">--</div>
+        </div>
+
+        <div class="theme-elevated rounded-2xl p-4">
+          <h3 class="text-xs font-black text-amber-500 mb-3">جدول النقاط التراكمي</h3>
+          <div id="cumulativeScoresList" class="flex flex-col gap-2"></div>
+        </div>
+
+        <div id="hostNewRoundArea">
+          <button onclick="hostNextRound()" class="btn-emerald w-full py-4 rounded-2xl font-black text-base">
+            جولة جديدة
+          </button>
+        </div>
+        <div id="guestNewRoundWait" class="hidden text-center text-xs font-bold theme-muted">
+          بانتظار الهوست يبدأ الجولة الجديدة...
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===================================================== -->
+  <!-- نافذة إدارة اللاعبين أثناء اللعب (HOST PLAYERS MODAL)  -->
+  <!-- ===================================================== -->
+  <div id="hostPlayersModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card rounded-3xl max-w-md w-full p-5 border border-amber-500/30 max-h-[85vh] overflow-y-auto animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-black text-amber-500">👑 إدارة لاعبي الغرفة</h3>
+        <button onclick="closeModal('hostPlayersModal')" class="w-8 h-8 rounded-full theme-elevated theme-text font-bold">✕</button>
+      </div>
+      <div id="modalHostPlayersList" class="flex flex-col gap-2 mb-4"></div>
+      <button onclick="closeModal('hostPlayersModal')" class="btn-emerald w-full py-3 rounded-xl font-black text-xs">
+        إغلاق
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- نافذة تأكيد مخصصة                                    -->
+  <!-- ===================================================== -->
+  <div id="confirmActionModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card rounded-3xl max-w-sm w-full p-5 border border-amber-500/40 text-center animate-in">
+      <h3 id="confirmModalTitle" class="text-base font-black theme-text mb-2">تأكيد الإجراء</h3>
+      <p id="confirmModalDesc" class="text-xs theme-muted leading-relaxed mb-5">--</p>
+      <div class="flex gap-2">
+        <button onclick="closeModal('confirmActionModal')" class="flex-1 py-3 rounded-xl theme-elevated theme-text text-xs font-extrabold">
+          إلغاء
+        </button>
+        <button id="btnConfirmModalProceed" class="flex-1 py-3 rounded-xl btn-gold text-xs font-black">
+          تأكيد
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- نافذة المتجر والباقات وتفعيل الأكواد (STORE MODAL)    -->
+  <!-- ===================================================== -->
+  <div id="storeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card rounded-3xl max-w-md w-full p-5 border border-amber-500/30 max-h-[88vh] overflow-y-auto animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black text-amber-500">👑 المتجر والباقات</h3>
+        <button onclick="closeModal('storeModal')" class="w-8 h-8 rounded-full theme-elevated theme-text font-bold">✕</button>
+      </div>
+
+      <div id="vipStatusBanner" class="mb-4 p-3 rounded-2xl theme-elevated text-xs font-bold theme-muted text-center">
+        حالتك الحالية: <span class="theme-text font-black">الباقة المجانية</span>
+      </div>
+
+      <div class="flex flex-col gap-2.5 mb-4 text-xs">
+        <div class="theme-elevated p-3.5 rounded-2xl border border-amber-500/25 flex justify-between items-center">
+          <div>
+            <strong class="text-amber-500 text-sm block">باقة الويكند (48 ساعة)</strong>
+            <span class="theme-muted">فتح جميع المواضيع الـ 13 لمدة 48 ساعة.</span>
+          </div>
+          <span class="font-black text-amber-500 shrink-0 mr-2">5 ريال</span>
+        </div>
+
+        <div class="theme-elevated p-3.5 rounded-2xl border-2 border-amber-500/50 flex justify-between items-center">
+          <div>
+            <strong class="text-amber-500 text-sm block">الباقة الذهبية (مدى الحياة)</strong>
+            <span class="theme-muted">فتح جميع المواضيع الحالية والمستقبلية للأبد.</span>
+          </div>
+          <span class="font-black text-amber-500 shrink-0 mr-2">15 ريال</span>
+        </div>
+
+        <div class="theme-elevated p-3.5 rounded-2xl border border-emerald-500/30 flex justify-between items-center">
+          <div>
+            <strong class="text-emerald-500 text-sm block">غرفة كاملة (افتح للجميع)</strong>
+            <span class="theme-muted">فتح المواضيع المغلقة لكل أصدقائك في غرفتك.</span>
+          </div>
+          <span class="font-black text-emerald-500 shrink-0 mr-2">19 ريال</span>
+        </div>
+      </div>
+
+      <div class="theme-elevated p-4 rounded-2xl border border-amber-500/30 flex flex-col gap-2.5">
+        <label class="text-xs font-black theme-text">أدخل كود التفعيل:</label>
+        <div class="flex gap-2">
+          <input id="vipCodeInput" type="text" placeholder="مثال: SHARD2026"
+            class="flex-1 theme-input rounded-xl px-3 py-2.5 text-center uppercase font-black text-amber-500 text-sm focus:outline-none focus:border-amber-500" />
+          <button onclick="redeemVipCode()" class="btn-gold font-black px-4 py-2.5 rounded-xl text-xs shrink-0">
+            تفعيل
+          </button>
+        </div>
+        <span class="text-[10px] theme-muted">أكواد التجربة المجانية: <code class="text-amber-500 font-bold">SHARD2026</code> أو <code class="text-amber-500 font-bold">VIP777</code> أو <code class="text-amber-500 font-bold">ALSHARED</code></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- نافذة طريقة اللعب (RULES MODAL)                       -->
+  <!-- ===================================================== -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card rounded-3xl max-w-md w-full p-5 max-h-[85vh] overflow-y-auto animate-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black theme-text">طريقة لعب «مين الشارد؟»</h3>
+        <button onclick="closeModal('rulesModal')" class="w-8 h-8 rounded-full theme-elevated theme-text font-bold">✕</button>
+      </div>
+      <div class="flex flex-col gap-3 text-xs theme-muted leading-relaxed">
+        <div class="theme-elevated p-3 rounded-xl">
+          <strong class="text-emerald-500 block mb-1">1. وضع المجلس أو الأونلاين + صور فريدة:</strong>
+          كل لاعب داخل الغرفة يأخذ صورة حيوان فريدة لا تتكرر مع غيره. اختر <strong>«وضع المجلس»</strong> للعب في نفس الغرفة بدون مايك، أو <strong>«وضع الأونلاين»</strong> للمحادثة الصوتية.
+        </div>
+        <div class="theme-elevated p-3 rounded-xl">
+          <strong class="text-purple-400 block mb-1">2. التحالف السري (الشارد × المشتّت):</strong>
+          إذا فعّل الهوست دور <strong>«المشتّت»</strong> (4+ لاعبين)، تفتح قناة دردشة كتابية سرية بين الشارد والمشتّت فقط للتنسيق بالخفاء بدون ما يدري الباقون!
+        </div>
+        <div class="theme-elevated p-3 rounded-xl">
+          <strong class="text-amber-500 block mb-1">3. نظام النقاط:</strong>
+          • كشف الشارد بالتصويت: <strong>+100 نقطة</strong>.<br>
+          • نجاة الشارد من التصويت: <strong>+150 نقطة</strong> (والمشتّت <strong>+120</strong>).<br>
+          • تخمين الشارد للكلمة السرية: <strong>+100 نقطة إضافية</strong>.
+        </div>
+      </div>
+      <button onclick="closeModal('rulesModal')" class="btn-emerald w-full py-3 rounded-xl font-black text-sm mt-4">
+        فهمت، يلا نبدأ!
+      </button>
+    </div>
+  </div>
+
+  <!-- Firebase v10 Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      update,
+      remove,
+      push,
+      onValue,
+      onChildAdded,
+      onDisconnect,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    // =====================================================
+    // 1. تهيئة Firebase بالإعدادات المعتمدة
+    // =====================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyD0jCJUDbJjm8Bc5YaCU460Kael7oSPsvU",
+      authDomain: "meen-alshared.firebaseapp.com",
+      databaseURL: "https://meen-alshared-default-rtdb.firebaseio.com",
+      projectId: "meen-alshared",
+      storageBucket: "meen-alshared.firebasestorage.app",
+      messagingSenderId: "688377527434",
+      appId: "1:688377527434:web:ef6fd610de12ff35eb8173"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    // =====================================================
+    // 2. بورتريهات الحيوانات الـ 8 (بدون إيموجي)
+    // =====================================================
+    const ANIMAL_AVATARS = [
+      {
+        id: 'lion',
+        label: 'أسد',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="lionBg" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#f59e0b"/><stop offset="65%" stop-color="#92400e"/><stop offset="100%" stop-color="#451a03"/>
+            </radialGradient>
+            <radialGradient id="lionMane" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#b45309"/><stop offset="60%" stop-color="#78350f"/><stop offset="100%" stop-color="#3b1704"/>
+            </radialGradient>
+            <linearGradient id="lionFace" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fbbf24"/><stop offset="65%" stop-color="#d97706"/><stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#lionBg)"/>
+          <path d="M60 12 C32 12 18 35 20 64 C22 92 40 108 60 110 C80 108 98 92 100 64 C102 35 88 12 60 12 Z" fill="url(#lionMane)"/>
+          <path d="M32 28 Q60 16 88 28 Q96 55 86 85 Q60 102 34 85 Q24 55 32 28 Z" fill="#5c2808" opacity="0.65"/>
+          <circle cx="37" cy="40" r="9" fill="#d97706"/><circle cx="37" cy="40" r="5" fill="#451a03"/>
+          <circle cx="83" cy="40" r="9" fill="#d97706"/><circle cx="83" cy="40" r="5" fill="#451a03"/>
+          <path d="M38 42 C38 30 82 30 82 42 C85 58 80 78 60 88 C40 78 35 58 38 42 Z" fill="url(#lionFace)"/>
+          <path d="M46 72 Q60 66 74 72 Q72 86 60 89 Q48 86 46 72 Z" fill="#fef3c7"/>
+          <path d="M45 50 Q52 46 56 51" stroke="#451a03" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M75 50 Q68 46 64 51" stroke="#451a03" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="49" cy="55" rx="4.5" ry="3.5" fill="#fef08a"/><circle cx="49" cy="55" r="2.2" fill="#1c1917"/><circle cx="48" cy="54" r="0.9" fill="#fff"/>
+          <ellipse cx="71" cy="55" rx="4.5" ry="3.5" fill="#fef08a"/><circle cx="71" cy="55" r="2.2" fill="#1c1917"/><circle cx="70" cy="54" r="0.9" fill="#fff"/>
+          <path d="M54 67 L66 67 L60 74 Z" fill="#291509"/>
+          <path d="M60 74 L60 80 M52 81 Q60 85 68 81" stroke="#451a03" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'falcon',
+        label: 'صقر',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="falconBg" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#38bdf8"/><stop offset="60%" stop-color="#0369a1"/><stop offset="100%" stop-color="#0c4a6e"/>
+            </radialGradient>
+            <linearGradient id="falconHead" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#78350f"/><stop offset="55%" stop-color="#451a03"/><stop offset="100%" stop-color="#1c1917"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#falconBg)"/>
+          <path d="M25 110 C28 75 40 42 62 32 C84 24 98 38 96 62 C94 82 88 100 84 112 Z" fill="url(#falconHead)"/>
+          <path d="M50 56 C56 50 74 52 80 68 C82 82 68 95 52 92 C44 82 44 66 50 56 Z" fill="#fef3c7"/>
+          <path d="M46 54 L66 58 L62 63 L45 58 Z" fill="#1c1917"/>
+          <circle cx="63" cy="53" r="6.5" fill="#facc15"/><circle cx="63" cy="53" r="3.6" fill="#090d16"/><circle cx="61.5" cy="51.5" r="1.4" fill="#ffffff"/>
+          <path d="M78 55 Q98 55 102 72 Q94 69 86 71 Q80 66 78 55 Z" fill="#94a3b8"/>
+          <path d="M88 58 Q101 60 102 73 Q95 68 87 69 Z" fill="#1e293b"/>
+          <path d="M77 68 Q88 68 91 74 Q82 76 76 72 Z" fill="#f59e0b"/>
+          <path d="M35 88 Q48 84 56 92 M32 98 Q46 94 58 102" stroke="#d97706" stroke-width="2.5" fill="none" opacity="0.6"/>
+        </svg>`
+      },
+      {
+        id: 'wolf',
+        label: 'ذئب',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="wolfBg" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#1e3a8a"/><stop offset="65%" stop-color="#0f172a"/><stop offset="100%" stop-color="#020617"/>
+            </radialGradient>
+            <linearGradient id="wolfFur" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#94a3b8"/><stop offset="55%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#wolfBg)"/>
+          <polygon points="32,48 26,16 50,36" fill="#334155"/><polygon points="34,44 30,23 46,37" fill="#cbd5e1"/>
+          <polygon points="88,48 94,16 70,36" fill="#334155"/><polygon points="86,44 90,23 74,37" fill="#cbd5e1"/>
+          <path d="M26 62 L36 36 L60 30 L84 36 L94 62 L82 86 L60 98 L38 86 Z" fill="url(#wolfFur)"/>
+          <path d="M32 64 Q46 58 60 72 Q74 58 88 64 L78 86 L60 96 L42 86 Z" fill="#f1f5f9"/>
+          <path d="M44 50 L55 54 M76 50 L65 54" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+          <ellipse cx="48" cy="56" rx="4.5" ry="3.2" fill="#38bdf8"/><circle cx="48" cy="56" r="2" fill="#020617"/><circle cx="47" cy="55" r="0.9" fill="#fff"/>
+          <ellipse cx="72" cy="56" rx="4.5" ry="3.2" fill="#38bdf8"/><circle cx="72" cy="56" r="2" fill="#020617"/><circle cx="71" cy="55" r="0.9" fill="#fff"/>
+          <polygon points="54,75 66,75 60,82" fill="#0f172a"/>
+          <path d="M60 82 L60 87 M53 88 Q60 91 67 88" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'tiger',
+        label: 'نمر',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="tigerBg" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#15803d"/><stop offset="65%" stop-color="#064e3b"/><stop offset="100%" stop-color="#022c22"/>
+            </radialGradient>
+            <linearGradient id="tigerFur" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fb923c"/><stop offset="60%" stop-color="#ea580c"/><stop offset="100%" stop-color="#9a3412"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#tigerBg)"/>
+          <circle cx="33" cy="34" r="10" fill="#ea580c"/><circle cx="33" cy="34" r="5" fill="#1c1917"/>
+          <circle cx="87" cy="34" r="10" fill="#ea580c"/><circle cx="87" cy="34" r="5" fill="#1c1917"/>
+          <path d="M28 58 C28 32 92 32 92 58 C94 78 80 94 60 96 C40 94 26 78 28 58 Z" fill="url(#tigerFur)"/>
+          <path d="M34 66 Q48 64 60 72 Q72 64 86 66 Q82 88 60 94 Q38 88 34 66 Z" fill="#fff7ed"/>
+          <path d="M54 34 L60 42 L66 34 M46 39 L53 45 M74 39 L67 45 M30 54 L41 57 M90 54 L79 57 M31 64 L40 65 M89 64 L80 65" stroke="#1c1917" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <ellipse cx="47" cy="54" rx="4.5" ry="3.5" fill="#34d399"/><circle cx="47" cy="54" r="2.1" fill="#090d16"/><circle cx="46" cy="53" r="0.9" fill="#fff"/>
+          <ellipse cx="73" cy="54" rx="4.5" ry="3.5" fill="#34d399"/><circle cx="73" cy="54" r="2.1" fill="#090d16"/><circle cx="72" cy="53" r="0.9" fill="#fff"/>
+          <path d="M54 71 L66 71 L60 77 Z" fill="#f43f5e"/>
+          <path d="M60 77 L60 82 M51 83 Q60 87 69 83" stroke="#1c1917" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'horse',
+        label: 'خيل',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="horseBg" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fde68a"/><stop offset="65%" stop-color="#d97706"/><stop offset="100%" stop-color="#78350f"/>
+            </radialGradient>
+            <linearGradient id="horseCoat" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9a3412"/><stop offset="60%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#431407"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#horseBg)"/>
+          <path d="M36 28 Q22 52 26 95 L44 95 Q42 56 50 32 Z" fill="#1c1917"/>
+          <polygon points="48,34 44,14 58,28" fill="#7c2d12"/>
+          <polygon points="68,32 74,14 60,26" fill="#7c2d12"/>
+          <path d="M38 112 L44 50 C46 32 66 26 76 38 L88 68 C91 77 84 85 75 83 L66 78 L64 112 Z" fill="url(#horseCoat)"/>
+          <path d="M64 34 L73 72 L67 74 L59 36 Z" fill="#fef3c7" opacity="0.9"/>
+          <circle cx="66" cy="48" r="4.5" fill="#1c1917"/><circle cx="65" cy="47" r="1.3" fill="#fff"/>
+          <circle cx="81" cy="74" r="2.8" fill="#291509"/>
+          <path d="M74 80 Q82 81 86 76" stroke="#291509" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'owl',
+        label: 'بومة',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="owlBg" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#312e81"/><stop offset="65%" stop-color="#1e1b4b"/><stop offset="100%" stop-color="#090d16"/>
+            </radialGradient>
+            <linearGradient id="owlFeather" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#78350f"/><stop offset="65%" stop-color="#451a03"/><stop offset="100%" stop-color="#271003"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#owlBg)"/>
+          <circle cx="88" cy="26" r="9" fill="#fef08a" opacity="0.85"/>
+          <path d="M30 32 L44 40 L76 40 L90 32 L86 58 C88 84 76 102 60 104 C44 102 32 84 34 58 Z" fill="url(#owlFeather)"/>
+          <circle cx="47" cy="56" r="14" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+          <circle cx="73" cy="56" r="14" fill="#fef3c7" stroke="#92400e" stroke-width="2"/>
+          <circle cx="47" cy="56" r="8" fill="#f59e0b"/><circle cx="47" cy="56" r="4.5" fill="#090d16"/><circle cx="45" cy="54" r="1.6" fill="#fff"/>
+          <circle cx="73" cy="56" r="8" fill="#f59e0b"/><circle cx="73" cy="56" r="4.5" fill="#090d16"/><circle cx="71" cy="54" r="1.6" fill="#fff"/>
+          <polygon points="56,63 64,63 60,73" fill="#d97706"/>
+          <path d="M44 82 Q50 86 56 82 M64 82 Q70 86 76 82 M50 91 Q60 96 70 91" stroke="#fde68a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'fox',
+        label: 'ثعلب',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="foxBg" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#f97316"/><stop offset="65%" stop-color="#9a3412"/><stop offset="100%" stop-color="#431407"/>
+            </radialGradient>
+            <linearGradient id="foxFur" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fb923c"/><stop offset="65%" stop-color="#ea580c"/><stop offset="100%" stop-color="#c2410c"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#foxBg)"/>
+          <polygon points="30,52 24,18 52,38" fill="#1c1917"/><polygon points="33,48 29,25 48,39" fill="#fed7aa"/>
+          <polygon points="90,52 96,18 68,38" fill="#1c1917"/><polygon points="87,48 91,25 72,39" fill="#fed7aa"/>
+          <path d="M24 62 Q40 34 60 34 Q80 34 96 62 L60 94 Z" fill="url(#foxFur)"/>
+          <path d="M24 62 Q44 62 60 76 Q76 62 96 62 L60 94 Z" fill="#ffffff"/>
+          <ellipse cx="47" cy="55" rx="4.2" ry="3.2" fill="#f59e0b"/><circle cx="47" cy="55" r="2" fill="#090d16"/><circle cx="46" cy="54" r="0.9" fill="#fff"/>
+          <ellipse cx="73" cy="55" rx="4.2" ry="3.2" fill="#f59e0b"/><circle cx="73" cy="55" r="2" fill="#090d16"/><circle cx="72" cy="54" r="0.9" fill="#fff"/>
+          <circle cx="60" cy="88" r="4.5" fill="#1c1917"/>
+        </svg>`
+      },
+      {
+        id: 'bear',
+        label: 'دب',
+        svg: `<svg viewBox="0 0 120 120" class="w-full h-full rounded-full object-cover">
+          <defs>
+            <radialGradient id="bearBg" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#065f46"/><stop offset="65%" stop-color="#022c22"/><stop offset="100%" stop-color="#011611"/>
+            </radialGradient>
+            <linearGradient id="bearFur" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#78350f"/><stop offset="65%" stop-color="#451a03"/><stop offset="100%" stop-color="#290f02"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="60" fill="url(#bearBg)"/>
+          <circle cx="33" cy="34" r="11" fill="#451a03"/><circle cx="33" cy="34" r="6" fill="#92400e"/>
+          <circle cx="87" cy="34" r="11" fill="#451a03"/><circle cx="87" cy="34" r="6" fill="#92400e"/>
+          <ellipse cx="60" cy="64" rx="34" ry="31" fill="url(#bearFur)"/>
+          <ellipse cx="60" cy="73" rx="15" ry="12" fill="#d97706"/>
+          <circle cx="47" cy="54" r="3.6" fill="#090d16"/><circle cx="46" cy="53" r="1.1" fill="#fff"/>
+          <circle cx="73" cy="54" r="3.6" fill="#090d16"/><circle cx="72" cy="53" r="1.1" fill="#fff"/>
+          <ellipse cx="60" cy="68" rx="6" ry="4.2" fill="#1c1917"/>
+          <path d="M60 72 L60 77 M53 78 Q60 82 67 78" stroke="#290f02" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`
+      }
+    ];
+
+    function getAvatarSvg(id) {
+      const found = ANIMAL_AVATARS.find(a => a.id === id);
+      return found ? found.svg : ANIMAL_AVATARS[0].svg;
+    }
+
+    // =====================================================
+    // 3. مُولّد أصوات الحيوانات الناعمة والمؤثرات
+    // =====================================================
+    let sharedAudioCtx = null;
+    let sfxEnabled = true;
+
+    function getAudioCtx() {
+      if (!sharedAudioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) sharedAudioCtx = new Ctx();
+      }
+      if (sharedAudioCtx && sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume();
+      }
+      return sharedAudioCtx;
+    }
+
+    function playAnimalSound(animalId) {
+      if (!sfxEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (animalId === 'lion') {
+          const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc1.type = 'sawtooth'; osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(98, now); osc1.frequency.exponentialRampToValueAtTime(64, now + 0.72);
+          osc2.frequency.setValueAtTime(147, now); osc2.frequency.exponentialRampToValueAtTime(96, now + 0.72);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(260, now); filter.frequency.exponentialRampToValueAtTime(130, now + 0.72);
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.22, now + 0.14); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          osc1.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          osc1.start(now); osc2.start(now); osc1.stop(now + 0.76); osc2.stop(now + 0.76);
+        } else if (animalId === 'falcon') {
+          const osc = ctx.createOscillator(), lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+          const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(1950, now); osc.frequency.exponentialRampToValueAtTime(1350, now + 0.25); osc.frequency.exponentialRampToValueAtTime(1050, now + 0.52);
+          lfo.frequency.value = 28; lfoGain.gain.value = 35; lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+          filter.type = 'bandpass'; filter.frequency.value = 1500;
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.18, now + 0.06); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); lfo.start(now); osc.stop(now + 0.56); lfo.stop(now + 0.56);
+        } else if (animalId === 'wolf') {
+          const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator(), gain = ctx.createGain();
+          osc1.type = 'sine'; osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(290, now); osc1.frequency.exponentialRampToValueAtTime(510, now + 0.35); osc1.frequency.exponentialRampToValueAtTime(380, now + 0.82);
+          osc2.frequency.setValueAtTime(292, now); osc2.frequency.exponentialRampToValueAtTime(513, now + 0.35); osc2.frequency.exponentialRampToValueAtTime(382, now + 0.82);
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.2, now + 0.2); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc1.connect(gain); osc2.connect(gain); gain.connect(ctx.destination);
+          osc1.start(now); osc2.start(now); osc1.stop(now + 0.86); osc2.stop(now + 0.86);
+        } else if (animalId === 'tiger') {
+          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(88, now + 0.58);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(340, now); filter.frequency.exponentialRampToValueAtTime(150, now + 0.58);
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.21, now + 0.08); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+          osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.62);
+        } else if (animalId === 'horse') {
+          const osc = ctx.createOscillator(), vibrato = ctx.createOscillator(), vibGain = ctx.createGain(), gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(740, now); osc.frequency.exponentialRampToValueAtTime(580, now + 0.25); osc.frequency.exponentialRampToValueAtTime(440, now + 0.5); osc.frequency.exponentialRampToValueAtTime(340, now + 0.72);
+          vibrato.frequency.value = 14; vibGain.gain.value = 32; vibrato.connect(vibGain); vibGain.connect(osc.frequency);
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.2, now + 0.07); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); vibrato.start(now); osc.stop(now + 0.76); vibrato.stop(now + 0.76);
+        } else if (animalId === 'owl') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(380, now); osc.frequency.setValueAtTime(380, now + 0.25); osc.frequency.exponentialRampToValueAtTime(335, now + 0.68);
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.22, now + 0.04); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+          gain.gain.linearRampToValueAtTime(0.22, now + 0.28); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.72);
+        } else if (animalId === 'fox') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now); osc.frequency.exponentialRampToValueAtTime(1280, now + 0.12);
+          osc.frequency.setValueAtTime(920, now + 0.22); osc.frequency.exponentialRampToValueAtTime(1320, now + 0.36);
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.18, now + 0.03); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.25); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.45);
+        } else if (animalId === 'bear') {
+          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(115, now); osc.frequency.exponentialRampToValueAtTime(76, now + 0.62);
+          filter.type = 'lowpass'; filter.frequency.value = 210;
+          gain.gain.setValueAtTime(0.01, now); gain.gain.linearRampToValueAtTime(0.24, now + 0.12); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.66);
+        }
+      } catch (e) {}
+    }
+
+    function playSfx(type) {
+      if (!sfxEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+
+        if (type === 'click') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === 'flip') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now); osc.stop(now + 0.18);
+        } else if (type === 'tick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(750, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === 'alert') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(587.33, now + 0.12);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now); osc.stop(now + 0.32);
+        }
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+      } catch (e) {}
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById('btnToggleSfx').textContent = sfxEnabled ? '🔊' : '🔇';
+    }
+
+    // =====================================================
+    // 4. تبديل الوضع الداكن والوضع الفاتح
+    // =====================================================
+    let currentTheme = localStorage.getItem('shard_theme') || 'dark';
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('shard_theme', theme);
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+      if (theme === 'dark') {
+        icon.textContent = '☀️';
+        label.textContent = 'فاتح';
+      } else {
+        icon.textContent = '🌙';
+        label.textContent = 'داكن';
+      }
+    }
+
+    function toggleTheme() {
+      playSfx('click');
+      applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    }
+
+    // =====================================================
+    // 5. المواضيع الـ 13 + موضوع مخصص + الأسئلة الذكية المخصصة
+    // =====================================================
+    const CATEGORIES = [
+      {
+        id: 'food',
+        name: '🍽️ أكلات ومشروبات',
+        vip: false,
+        words: ['كبسة', 'مندي', 'شاورما', 'بروستد', 'معصوب', 'مطبق', 'جريش', 'سليق', 'كرك', 'قهوة سعودية', 'لقيمات', 'كنافة', 'كليجا', 'ورق عنب', 'برجر'],
+        questions: ['تفضله ساخن ولا بارد؟', 'ينوكل بالملعقة ولا باليد؟', 'تطلبه غالباً في الفطور ولا العشاء؟', 'طعمه يميل للحالي ولا المالح؟', 'مشهور في منطقة معينة بالسعودية؟']
+      },
+      {
+        id: 'places',
+        name: '🌍 دول ومدن',
+        vip: false,
+        words: ['الرياض', 'جدة', 'العلا', 'أبها', 'دبي', 'الكويت', 'الدوحة', 'القاهرة', 'طوكيو', 'باريس', 'روما', 'لندن', 'إسطنبول', 'المالديف', 'نيويورك'],
+        questions: ['جوها غالباً حار ولا بارد؟', 'تحتاج فيزا عشان تسافر لها؟', 'تشتهر بالبحر والشواطئ ولا بالطبيعة والجبال؟', 'كم ساعة طيران تقريباً من السعودية؟', 'عملتها غالية مقارنة بالريال؟']
+      },
+      {
+        id: 'animals',
+        name: '🦁 حيوانات وطيور',
+        vip: false,
+        words: ['صقر', 'جمل', 'ذئب', 'فهد', 'حصان', 'بطريق', 'دولفين', 'تمساح', 'بومة', 'نعامة', 'كنغر', 'باندا', 'أخطبوط', 'حرباء', 'قنفذ'],
+        questions: ['يعيش في البر ولا في البحر؟', 'يعتبر حيوان أليف ولا مفترس؟', 'سريع جداً في الحركة ولا بطيء؟', 'له ريش أو فرو ولا جلد أملس؟', 'نشوفه بكثرة في بيئتنا العربية؟']
+      },
+      {
+        id: 'jobs',
+        name: '👨‍⚕️ مهن ووظائف',
+        vip: false,
+        words: ['طيار', 'طبيب جراح', 'مبرمج', 'مهندس', 'محامي', 'رجل إطفاء', 'شيف', 'حكم مباراة', 'رائد فضاء', 'مصور', 'ميكانيكي', 'صيدلي'],
+        questions: ['شغله ميداني وحركة ولا مكتبي؟', 'يلبس زي رسمي موحد في الدوام؟', 'يتعامل مع الجمهور والناس مباشرة؟', 'شغله فيه خطورة عالية؟', 'يحتاج شهادة جامعية متخصصة؟']
+      },
+      {
+        id: 'saudi_clubs',
+        name: '🇸🇦 أندية سعودية',
+        vip: false,
+        words: ['الهلال', 'النصر', 'الاتحاد', 'الأهلي', 'الشباب', 'الاتفاق', 'القادسية', 'التعاون', 'الفتح', 'الرائد', 'الفيحاء', 'الخليج', 'الطائي', 'أبها', 'الوحدة', 'نيوم'],
+        questions: ['كم مرة تقريباً حقق هالنادي بطولة الدوري أو آسيا؟', 'وش لون طقمهم الأساسي المشهور؟', 'أقوى ديربي أو كلاسيكو يلعبونه ضد مين؟', 'من أي مدينة في المملكة هالنادي؟', 'وش أبرز لقب يطلقونه الجماهير على النادي؟']
+      },
+      {
+        id: 'saudi_players',
+        name: '🌟 لاعبين في الدوري السعودي',
+        vip: false,
+        words: ['كريستيانو رونالدو', 'سالم الدوسري', 'إيفان توني', 'روبن نيفيز', 'جواو فيليكس', 'ساديو ماني', 'رياض محرز', 'يوسف النصيري', 'حسام عوار', 'داروين نونيز', 'مصعب الجوير', 'علي البليهي', 'عبد الرزاق حمد الله', 'مراد باتنا', 'يانيك كاراسكو', 'حسان تمبكتي', 'نواف العقيدي', 'سلطان الغنام'],
+        questions: ['وش مركزه الأساسي في الملعب (هجوم، وسط، دفاع، حارس)؟', 'هل هو لاعب محلي سعودي ولا محترف أجنبي؟', 'وش أشهر احتفالية أو حركة يتميز فيها؟', 'يلعب في نادي من الرياض ولا جدة ولا الشرقية؟', 'وش جنسيته أو المنتخب اللي يمثله؟']
+      },
+      {
+        id: 'world_football',
+        name: '⚽ كرة عالمية',
+        vip: true,
+        words: ['ريال مدريد', 'برشلونة', 'مانشستر سيتي', 'ليفربول', 'أرسنال', 'مانشستر يونايتد', 'تشيلسي', 'بايرن ميونخ', 'باريس سان جيرمان', 'إنتر ميلان', 'ميلان', 'يوفنتوس', 'دوري أبطال أوروبا', 'كأس العالم', 'الدوري الإنجليزي', 'الكلاسيكو', 'الكرة الذهبية'],
+        questions: ['تتابع هالشي غالباً في نص الأسبوع ولا في الويكند؟', 'في أي دولة مقرهم أو مكانهم الرئيسي؟', 'تتوقع مستواهم هالموسم قوي ولا متراجع؟', 'لونه أو شعاره يميل للأحمر ولا الأزرق؟', 'له شعبية كبيرة عند ربعنا هنا؟']
+      },
+      {
+        id: 'world_players',
+        name: '🏆 لاعبين عالميين',
+        vip: true,
+        words: ['ليونيل ميسي', 'كيليان مبابي', 'إيرلينغ هالاند', 'فينيسيوس جونيور', 'جود بيلينغهام', 'لامين يامال', 'محمد صلاح', 'كيفين دي بروين', 'هاري كين', 'روبرت ليفاندوفسكي', 'رودري', 'بيدري', 'بوكايو ساكا', 'كول بالمر', 'تيبو كورتوا', 'فيرجيل فان دايك', 'لوكا مودريتش', 'زين الدين زيدان', 'الظاهرة رونالدو'],
+        questions: ['وش جنسيته أو المنتخب اللي يمثله؟', 'يلعب برجله اليمين ولا اليسار؟', 'قد فاز بكأس العالم أو دوري الأبطال؟', 'لسه يلعب حالياً ولا اعتزل؟', 'مركزه هجومي بحت ولا يصنع لعب ويدافع؟']
+      },
+      {
+        id: 'wwe',
+        name: '🤼 مصارعة WWE',
+        vip: true,
+        words: ['أندرتيكر', 'جون سينا', 'رومان رينز', 'ذا روك', 'بروك ليسنر', 'راندي أورتن', 'كودي رودز', 'سيث رولز', 'سي إم بانك', 'ري ميستيريو', 'تريبل إتش', 'ستون كولد', 'شون مايكلز', 'كين', 'ديف باتيستا', 'درو ماكنتاير', 'غونثر', 'جاي أوسو', 'راسلمينيا', 'رويال رامبل'],
+        questions: ['وش الحركة القاضية (الفينيش) المشهور فيها؟', 'من الجيل الذهبي القديم ولا من نجوم الحلبة الحاليين؟', 'دخوله للحلبة حماسية بموسيقى صاخبة ولا مرعبة وهادئة؟', 'ضخم البنية وثقيل ولا سريع وخفيف الحركة؟', 'يلعب غالباً كمحبوب الجماهير ولا مكروه؟']
+      },
+      {
+        id: 'arab_shows',
+        name: '📺 مسلسلات عربية وخليجية',
+        vip: true,
+        words: ['شباب البومب', 'طاش ما طاش', 'شارع الأعشى', 'جاك العلم', 'العاصوف', 'رشاش', 'سكة سفر', 'وحوش', 'باب الحارة', 'الهيبة', 'جعفر العمدة', 'الاختيار', 'الكبير أوي', 'لن أعيش في جلباب أبي', 'مرايا', 'درب الزلق', 'خالتي قماشة', 'واي فاي'],
+        questions: ['تصنيفه كوميدي خفيف ولا دراما وأكشن؟', 'ينعرض غالباً في رمضان ولا خارج الموسم؟', 'له أجزاء كثيرة ولا قصة من جزء واحد؟', 'لهجته خليجية وسعودية ولا مصرية وشامية؟', 'عمل قديم من الكلاسيكيات ولا جديد؟']
+      },
+      {
+        id: 'foreign_shows',
+        name: '🎬 مسلسلات أجنبية',
+        vip: true,
+        words: ['Breaking Bad', 'Game of Thrones', 'Prison Break', 'La Casa de Papel', 'Stranger Things', 'Peaky Blinders', 'The Walking Dead', 'Friends', 'The Office', 'Squid Game', 'Dark', 'Vikings', 'Dexter', 'Sherlock', 'The Last of Us', 'Better Call Saul', 'Lupin'],
+        questions: ['وش الجو العام للمسلسل (جريمة، خيال علمي، كوميديا، تاريخي)؟', 'نهايته كانت أسطورية برأيك ولا خيّبت ظن الجمهور؟', 'لغته الأصلية إنجليزية ولا لغة ثانية؟', 'حلقاته طويلة (ساعة) ولا قصيرة (20 دقيقة)؟', 'يناسب المشاهدة العائلية ولا فيه أكشن وعنف؟']
+      },
+      {
+        id: 'facilities',
+        name: '🏟️ أماكن ومرافق',
+        vip: true,
+        words: ['مطار', 'مستشفى', 'ملعب كرة قدم', 'بوليفارد', 'مقهى', 'نادي رياضي', 'محطة بنزين', 'مول', 'سينما', 'متحف'],
+        questions: ['تروحه بشكل يومي ولا في المناسبات والويكند؟', 'تحتاج تدفع فلوس عشان تدخله؟', 'يكون زحمة غالباً في الليل ولا في النهار؟', 'تروحه لحالك ولا مع الشباب والعائلة؟', 'مفتوح 24 ساعة غالباً ولا يقفل بدري؟']
+      },
+      {
+        id: 'items',
+        name: '🎒 أغراض وأشياء يومية',
+        vip: true,
+        words: ['شاحن متنقل', 'سماعة بلوتوث', 'عطر', 'جواز سفر', 'نظارة شمسية', 'ساعة ذكية', 'مكيف', 'مفتاح سيارة', 'كاميرا', 'مظلة'],
+        questions: ['تقدر تحطه في جيبك بسهولة؟', 'يحتاج شحن أو بطارية عشان يشتغل؟', 'تستخدمه داخل البيت أكثر ولا برا البيت؟', 'سعره غالي ولا رخيص وفي متناول الجميع؟', 'لو ضاع منك تتوهق في يومك؟']
+      },
+      {
+        id: 'custom',
+        name: '✍️ موضوع مخصص',
+        vip: false,
+        words: ['قهوة', 'سيارة', 'جوال', 'ملعب', 'سفر', 'بحر', 'مطعم', 'ساعة'],
+        questions: ['وش أول شيء يخطر ببالك لما تسمع هالكلمة؟', 'هل هو شيء ملموس ولا فكرة وشعور؟', 'له علاقة بالترفيه ولا بالجد والعمل؟', 'تتوقع أغلب الموجودين يحبونه؟', 'يناسب الصغار ولا الكبار أكثر؟']
+      }
+    ];
+
+    const VALID_VIP_CODES = ['SHARD2026', 'VIP777', 'ALSHARED'];
+
+    // رسائل تكتيكية سريعة للقناة السرية
+    const SHARID_QUICK_REPLIES = [
+      'غطّ عليّ الحين! 🛡️',
+      'قربت أعرف الكلمة 💡',
+      'اسألني سؤال سهل 🤫',
+      'شكّكهم في غيري 🎯'
+    ];
+    const ACCOMPLICE_QUICK_REPLIES = [
+      'لا تتوتر، أنا أشتتهم 🎭',
+      'جاوب باختصار لا تطوّل 🤐',
+      'أنت ماشي صح كمل 👍',
+      'بوجّه الشك لواحد ثاني 🔄'
+    ];
+
+    // =====================================================
+    // 6. حالة اللاعب والتطبيق
+    // =====================================================
+    let myId = localStorage.getItem('shard_uid') || ('u_' + Math.random().toString(36).substring(2, 10));
+    localStorage.setItem('shard_uid', myId);
+
+    let myName = localStorage.getItem('shard_name') || '';
+    let myAvatar = localStorage.getItem('shard_avatar_v2') || 'lion';
+    if (!ANIMAL_AVATARS.some(a => a.id === myAvatar)) myAvatar = 'lion';
+
+    let isVip = localStorage.getItem('shard_is_vip') === 'true';
+    let selectedCreateMode = 'majlis';
+
+    let currentRoomCode = null;
+    let roomUnsubscribe = null;
+    let roomData = null;
+    let selectedVoteTarget = null;
+    let cardFlipped = false;
+    let clientTimerInterval = null;
+    let guessTimerInterval = null;
+    let lastSmartQuestion = '';
+    let lastHandledMuteAllTs = 0;
+    let lastSecretMsgCount = 0;
+    let secretChatCollapsed = false;
+
+    // =====================================================
+    // 7. التهيئة الأولية والشاشة الرئيسية
+    // =====================================================
+    function init() {
+      applyTheme(currentTheme);
+      document.getElementById('playerNameInput').value = myName;
+
+      const avatarGrid = document.getElementById('avatarGrid');
+      avatarGrid.innerHTML = '';
+      ANIMAL_AVATARS.forEach(animal => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-animal-id', animal.id);
+        btn.onclick = () => selectHomeAvatar(animal.id, btn);
+        const isSelected = animal.id === myAvatar;
+        btn.className = `avatar-card rounded-2xl p-2 flex flex-col items-center gap-1.5 relative ${isSelected ? 'selected' : ''}`;
+        btn.innerHTML = `
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full relative shadow-md overflow-visible">
+            ${animal.svg}
+          </div>
+          <span class="text-[11px] font-black theme-text">${animal.label}</span>
+        `;
+        avatarGrid.appendChild(btn);
+      });
+
+      const currentAnimal = ANIMAL_AVATARS.find(a => a.id === myAvatar);
+      if (currentAnimal) {
+        document.getElementById('selectedAnimalTag').textContent = currentAnimal.label;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = params.get('room');
+      if (roomParam) {
+        document.getElementById('joinCodeInput').value = roomParam.toUpperCase().slice(0, 4);
+      }
+
+      updateVipUI();
+    }
+
+    function selectHomeAvatar(animalId, clickedBtn) {
+      myAvatar = animalId;
+      localStorage.setItem('shard_avatar_v2', animalId);
+      playAnimalSound(animalId);
+
+      const animal = ANIMAL_AVATARS.find(a => a.id === animalId);
+      if (animal) {
+        document.getElementById('selectedAnimalTag').textContent = animal.label;
+      }
+
+      document.querySelectorAll('#avatarGrid .avatar-card').forEach(btn => {
+        btn.classList.remove('selected', 'playing-sound');
+        const oldRing = btn.querySelector('.sound-wave-ring');
+        if (oldRing) oldRing.remove();
+      });
+
+      if (clickedBtn) {
+        clickedBtn.classList.add('selected', 'playing-sound');
+        const imgHolder = clickedBtn.querySelector('div');
+        if (imgHolder) {
+          const ring = document.createElement('span');
+          ring.className = 'sound-wave-ring';
+          imgHolder.appendChild(ring);
+          setTimeout(() => {
+            clickedBtn.classList.remove('playing-sound');
+            ring.remove();
+          }, 680);
+        }
+      }
+    }
+
+    function selectRoomMode(mode) {
+      playSfx('click');
+      selectedCreateMode = mode;
+      const btnLocal = document.getElementById('modeBtnLocal');
+      const btnOnline = document.getElementById('modeBtnOnline');
+      const checkLocal = document.getElementById('modeCheckLocal');
+      const checkOnline = document.getElementById('modeCheckOnline');
+
+      if (mode === 'majlis') {
+        btnLocal.className = 'p-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/10 text-right flex items-center justify-between';
+        checkLocal.className = 'w-5 h-5 rounded-full bg-emerald-500 border-2 border-emerald-200 shrink-0';
+        btnOnline.className = 'p-3 rounded-xl border theme-card text-right flex items-center justify-between';
+        checkOnline.className = 'w-5 h-5 rounded-full border-2 border-slate-500 shrink-0';
+      } else {
+        btnOnline.className = 'p-3 rounded-xl border-2 border-amber-500 bg-amber-500/10 text-right flex items-center justify-between';
+        checkOnline.className = 'w-5 h-5 rounded-full bg-amber-500 border-2 border-amber-200 shrink-0';
+        btnLocal.className = 'p-3 rounded-xl border theme-card text-right flex items-center justify-between';
+        checkLocal.className = 'w-5 h-5 rounded-full border-2 border-slate-500 shrink-0';
+      }
+    }
+
+    function updateVipUI() {
+      const badge = document.getElementById('vipHeaderBadge');
+      const banner = document.getElementById('vipStatusBanner');
+      if (isVip) {
+        badge.classList.remove('hidden');
+        banner.innerHTML = 'حالتك الحالية: <span class="text-amber-500 font-black">الباقة الذهبية مفعّلة (جميع المواضيع مفتوحة)</span>';
+      } else {
+        badge.classList.add('hidden');
+        banner.innerHTML = 'حالتك الحالية: <span class="theme-text font-black">الباقة المجانية (6 مواضيع)</span>';
+      }
+    }
+
+    function redeemVipCode() {
+      const input = document.getElementById('vipCodeInput');
+      const code = input.value.trim().toUpperCase();
+      if (!code) return;
+
+      if (VALID_VIP_CODES.includes(code)) {
+        playSfx('alert');
+        isVip = true;
+        localStorage.setItem('shard_is_vip', 'true');
+        updateVipUI();
+        input.value = '';
+        showToast('تم تفعيل باقة VIP بنجاح! جميع المواضيع الـ 13 مفتوحة الآن.', 'emerald');
+
+        if (currentRoomCode && roomData && roomData.hostId === myId) {
+          set(ref(db, `rooms/${currentRoomCode}/vipUnlocked`), true);
+        }
+      } else {
+        showToast('كود التفعيل غير صحيح، تأكد من الحروف وجرب مرة ثانية.', 'red');
+      }
+    }
+
+    // =====================================================
+    // 8. إنشاء الغرفة والانضمام ومنع تكرار الصور الرمزية
+    // =====================================================
+    function validatePlayerProfile() {
+      const nameVal = document.getElementById('playerNameInput').value.trim();
+      if (!nameVal) {
+        showToast('اكتب اسمك أولاً قبل ما تدخل الغرفة!', 'amber');
+        return false;
+      }
+      myName = nameVal;
+      localStorage.setItem('shard_name', myName);
+      return true;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    async function createRoom() {
+      playSfx('click');
+      if (!validatePlayerProfile()) return;
+      document.getElementById('kicked-banner').style.display = 'none';
+
+      const code = generateRoomCode();
+      const newRoom = {
+        code: code,
+        hostId: myId,
+        mode: selectedCreateMode,
+        status: 'lobby',
+        isLocked: false,
+        vipUnlocked: isVip,
+        muteAllTimestamp: 0,
+        settings: {
+          categoryId: 'food',
+          enableSaboteur: false,
+          timerSeconds: 60,
+          customTitle: '',
+          customSecret: ''
+        },
+        players: {
+          [myId]: {
+            id: myId,
+            name: myName,
+            avatar: myAvatar,
+            score: 0,
+            ready: false,
+            joinedAt: serverTimestamp()
+          }
+        }
+      };
+
+      await set(ref(db, `rooms/${code}`), newRoom);
+      enterRoom(code);
+    }
+
+    async function joinRoom() {
+      playSfx('click');
+      if (!validatePlayerProfile()) return;
+      document.getElementById('kicked-banner').style.display = 'none';
+
+      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast('أدخل رمز الغرفة المكوّن من 4 خانات.', 'amber');
+        return;
+      }
+
+      const snap = await get(ref(db, `rooms/${code}`));
+      if (!snap.exists()) {
+        showToast('الغرفة غير موجودة أو انتهت، تأكد من الرمز.', 'red');
+        return;
+      }
+
+      const data = snap.val();
+      const playersObj = data.players || {};
+      const isExistingPlayer = Boolean(playersObj[myId]);
+
+      if (data.isLocked && !isExistingPlayer) {
+        showToast('🔒 عذراً، هذه الغرفة مقفلة من قبل الهوست ولا تقبل لاعبين جدد حالياً.', 'red');
+        return;
+      }
+
+      // الحد الأقصى 8 لاعبين (بعددهن تضمن وجود صورة فريدة لكل لاعب)
+      const playersCount = Object.keys(playersObj).length;
+      if (playersCount >= 8 && !isExistingPlayer) {
+        showToast('الغرفة ممتلئة (الحد الأقصى 8 لاعبين لعدم تكرار الصور).', 'amber');
+        return;
+      }
+
+      // منع تكرار الصورة الرمزية عند الانضمام
+      const takenAvatars = new Set(
+        Object.values(playersObj)
+          .filter(p => p.id !== myId)
+          .map(p => p.avatar)
+      );
+
+      let assignedAvatar = myAvatar;
+      let autoSwitched = false;
+      if (takenAvatars.has(assignedAvatar)) {
+        const freeAnimal = ANIMAL_AVATARS.find(a => !takenAvatars.has(a.id));
+        if (freeAnimal) {
+          assignedAvatar = freeAnimal.id;
+          myAvatar = freeAnimal.id;
+          localStorage.setItem('shard_avatar_v2', myAvatar);
+          autoSwitched = true;
+        }
+      }
+
+      await set(ref(db, `rooms/${code}/players/${myId}`), {
+        id: myId,
+        name: myName,
+        avatar: assignedAvatar,
+        score: isExistingPlayer ? (playersObj[myId].score || 0) : 0,
+        ready: false,
+        joinedAt: serverTimestamp()
+      });
+
+      enterRoom(code);
+
+      if (autoSwitched) {
+        const animalObj = ANIMAL_AVATARS.find(a => a.id === assignedAvatar);
+        showToast(`صورتك السابقة مأخوذة في الغرفة، تم اختيار «${animalObj ? animalObj.label : ''}» لك تلقائياً!`, 'amber');
+      }
+    }
+
+    function enterRoom(code) {
+      currentRoomCode = code;
+      lastHandledMuteAllTs = 0;
+      lastSecretMsgCount = 0;
+      document.getElementById('topRoomCode').textContent = code;
+      document.getElementById('persistentRoomBar').classList.remove('hidden');
+
+      const playerRef = ref(db, `rooms/${code}/players/${myId}`);
+      onDisconnect(playerRef).remove();
+      onDisconnect(ref(db, `rooms/${code}/signals/${myId}`)).remove();
+
+      const roomRef = ref(db, `rooms/${code}`);
+      roomUnsubscribe = onValue(roomRef, (snapshot) => {
+        if (!snapshot.exists()) {
+          cleanupLocalRoomState();
+          showToast('تم إغلاق الغرفة.', 'amber');
+          return;
+        }
+
+        const prevStatus = roomData ? roomData.status : null;
+        const prevHostId = roomData ? roomData.hostId : null;
+        roomData = snapshot.val();
+
+        if (!roomData.players || !roomData.players[myId]) {
+          const wasKicked = Boolean(roomData.kicked && roomData.kicked[myId]);
+          cleanupLocalRoomState();
+          if (wasKicked) {
+            document.getElementById('kicked-banner').style.display = 'block';
+          }
+          return;
+        }
+
+        // تحديث صورتي المحلية إذا تغيرت
+        if (roomData.players[myId].avatar) {
+          myAvatar = roomData.players[myId].avatar;
+        }
+
+        // إشعار عند استلام تاج الهوست
+        if (prevHostId && prevHostId !== myId && roomData.hostId === myId) {
+          playSfx('alert');
+          showToast('👑 تم نقل تاج الهوست إليك! أصبحت الآن مدير الغرفة.', 'amber');
+        }
+
+        // تنفيذ أمر الهوست بكتم الجميع في وضع الأونلاين
+        if (roomData.mode === 'online' && roomData.muteAllTimestamp && roomData.muteAllTimestamp > lastHandledMuteAllTs) {
+          lastHandledMuteAllTs = roomData.muteAllTimestamp;
+          if (roomData.hostId !== myId && localStream && !isMicMuted) {
+            toggleLocalMute(true);
+            showToast('🔇 قام الهوست بكتم مايكات جميع اللاعبين.', 'amber');
+          }
+        }
+
+        updateRoomModeHeader();
+
+        const playerIds = Object.keys(roomData.players);
+        if (!roomData.players[roomData.hostId] && playerIds.length > 0) {
+          if (playerIds[0] === myId) {
+            set(ref(db, `rooms/${code}/hostId`), myId);
+          }
+        }
+
+        if (roomData.hostId === myId && isVip && !roomData.vipUnlocked) {
+          set(ref(db, `rooms/${code}/vipUnlocked`), true);
+        }
+
+        if (prevStatus !== roomData.status) {
+          onPhaseChanged(roomData.status);
+        }
+
+        renderCurrentPhase();
+        renderSecretAllianceChat();
+        renderHostPlayersModalList();
+
+        if (roomData.mode === 'online') {
+          syncVoicePeersList();
+        }
+      });
+    }
+
+    function updateRoomModeHeader() {
+      if (!roomData) return;
+      const isOnlineMode = roomData.mode === 'online';
+      const isHost = roomData.hostId === myId;
+      const badge = document.getElementById('roomModeBadge');
+      const voiceSection = document.getElementById('onlineVoiceSection');
+      const lockTopBadge = document.getElementById('roomLockedTopBadge');
+      const inGameHostBar = document.getElementById('inGameHostBar');
+
+      lockTopBadge.classList.toggle('hidden', !roomData.isLocked);
+
+      if (isOnlineMode) {
+        badge.className = 'text-[11px] font-black px-2.5 py-1 rounded-xl border bg-amber-500/15 border-amber-500/40 text-amber-500';
+        badge.textContent = '🎙️ أونلاين - صوت مباشر';
+        voiceSection.classList.remove('hidden');
+        voiceSection.classList.add('flex');
+      } else {
+        badge.className = 'text-[11px] font-black px-2.5 py-1 rounded-xl border bg-emerald-500/15 border-emerald-500/40 text-emerald-500';
+        badge.textContent = '🏠 وضع المجلس - بدون مايك';
+        voiceSection.classList.add('hidden');
+        voiceSection.classList.remove('flex');
+        if (localStream) leaveVoiceChat();
+      }
+
+      const showInGameBar = isHost && roomData.status !== 'lobby';
+      inGameHostBar.classList.toggle('hidden', !showInGameBar);
+      document.getElementById('btnHostMuteAllInGame').classList.toggle('hidden', !isOnlineMode);
+    }
+
+    function leaveRoom() {
+      playSfx('click');
+      if (currentRoomCode) {
+        remove(ref(db, `rooms/${currentRoomCode}/players/${myId}`));
+        remove(ref(db, `rooms/${currentRoomCode}/signals/${myId}`));
+      }
+      cleanupLocalRoomState();
+    }
+
+    function cleanupLocalRoomState() {
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
+      leaveVoiceChat();
+      stopAllTimers();
+      closeModal('hostPlayersModal');
+      closeModal('confirmActionModal');
+      currentRoomCode = null;
+      roomData = null;
+      document.getElementById('persistentRoomBar').classList.add('hidden');
+      document.getElementById('secretAllianceChatPanel').classList.add('hidden');
+      showScreen('screen-home');
+    }
+
+    function copyInviteLink() {
+      playSfx('click');
+      const baseUrl = window.location.href.split('?')[0];
+      const inviteUrl = `${baseUrl}?room=${currentRoomCode}`;
+      const modeLabel = roomData?.mode === 'online' ? 'أونلاين بصوت مباشر' : 'جلسة المجلس';
+      const inviteMsg = `تعال العب معنا «مين الشارد؟» (${modeLabel})\nرمز الغرفة: ${currentRoomCode}\nادخل من الرابط مباشرة:\n${inviteUrl}`;
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = inviteMsg;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ رابط الدعوة! الصقه في قروب الواتساب.', 'emerald');
+      } catch (e) {
+        showToast(`رمز الغرفة: ${currentRoomCode}`, 'amber');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // =====================================================
+    // 9. صلاحيات وإجراءات الهوست
+    // =====================================================
+    function openConfirmDialog(title, desc, onConfirmFn) {
+      playSfx('click');
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalDesc').textContent = desc;
+      const proceedBtn = document.getElementById('btnConfirmModalProceed');
+      proceedBtn.onclick = () => {
+        closeModal('confirmActionModal');
+        onConfirmFn();
+      };
+      openModal('confirmActionModal');
+    }
+
+    function hostToggleLockRoom() {
+      if (!roomData || roomData.hostId !== myId) return;
+      playSfx('click');
+      const nextState = !roomData.isLocked;
+      set(ref(db, `rooms/${currentRoomCode}/isLocked`), nextState);
+      showToast(nextState ? '🔒 تم قفل الغرفة، لن يتمكن أحد من الدخول بالرمز.' : '🔓 تم فتح الغرفة لاستقبال اللاعبين.', 'amber');
+    }
+
+    function askResetScores() {
+      if (!roomData || roomData.hostId !== myId) return;
+      openConfirmDialog(
+        'تصفير نقاط الجميع؟',
+        'سيتم إعادة نقاط جميع اللاعبين في الغرفة إلى 0 لبدء تحدٍ جديد.',
+        () => {
+          const updates = {};
+          Object.keys(roomData.players || {}).forEach(pid => {
+            updates[`players/${pid}/score`] = 0;
+          });
+          update(ref(db, `rooms/${currentRoomCode}`), updates);
+          showToast('🔄 تم تصفير نقاط جميع اللاعبين بنجاح.', 'emerald');
+        }
+      );
+    }
+
+    function askTransferCrown(targetId, targetName) {
+      if (!roomData || roomData.hostId !== myId || targetId === myId) return;
+      openConfirmDialog(
+        'نقل تاج الهوست؟',
+        `هل تريد نقل إدارة الغرفة وصلاحيات الهوست إلى «${targetName}»؟`,
+        () => {
+          set(ref(db, `rooms/${currentRoomCode}/hostId`), targetId);
+          closeModal('hostPlayersModal');
+          showToast(`👑 تم نقل تاج الهوست إلى ${targetName}.`, 'amber');
+        }
+      );
+    }
+
+    function askKickPlayer(targetId, targetName) {
+      if (!roomData || roomData.hostId !== myId || targetId === myId) return;
+      openConfirmDialog(
+        `طرد ${targetName}؟`,
+        `سيتم إخراج «${targetName}» من الغرفة فوراً.`,
+        async () => {
+          await set(ref(db, `rooms/${currentRoomCode}/kicked/${targetId}`), true);
+          await remove(ref(db, `rooms/${currentRoomCode}/players/${targetId}`));
+          await remove(ref(db, `rooms/${currentRoomCode}/signals/${targetId}`));
+          showToast(`🚫 تم طرد ${targetName} من الغرفة.`, 'red');
+        }
+      );
+    }
+
+    function hostMuteAllMics() {
+      if (!roomData || roomData.hostId !== myId || roomData.mode !== 'online') return;
+      playSfx('alert');
+      set(ref(db, `rooms/${currentRoomCode}/muteAllTimestamp`), Date.now());
+      showToast('🔇 تم إرسال أمر كتم المايك لجميع اللاعبين.', 'amber');
+    }
+
+    function hostReturnToLobby() {
+      if (!roomData || roomData.hostId !== myId) return;
+      openConfirmDialog(
+        'إنهاء الجولة الحالية؟',
+        'سيتم إيقاف الجولة والعودة بجميع اللاعبين إلى صالة الانتظار.',
+        () => {
+          set(ref(db, `rooms/${currentRoomCode}/status`), 'lobby');
+        }
+      );
+    }
+
+    function renderHostPlayersModalList() {
+      if (!roomData || roomData.hostId !== myId) return;
+      const container = document.getElementById('modalHostPlayersList');
+      if (!container) return;
+      container.innerHTML = '';
+
+      Object.values(roomData.players || {}).forEach(p => {
+        const isMe = p.id === myId;
+        const safeName = p.name.replace(/'/g, "\\'");
+        const row = document.createElement('div');
+        row.className = 'theme-elevated rounded-xl p-2.5 flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 overflow-hidden">
+            <div class="w-9 h-9 shrink-0">${getAvatarSvg(p.avatar)}</div>
+            <div class="truncate">
+              <span class="text-xs font-black theme-text block truncate">${p.name} ${isMe ? '(أنت)' : ''}</span>
+              <span class="text-[10px] theme-muted">${p.score || 0} نقطة</span>
+            </div>
+          </div>
+          ${!isMe ? `
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="askTransferCrown('${p.id}', '${safeName}')" title="نقل التاج"
+                class="px-2 py-1.5 rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30 text-[11px] font-extrabold">
+                👑 نقل التاج
+              </button>
+              <button onclick="askKickPlayer('${p.id}', '${safeName}')" title="طرد"
+                class="px-2 py-1.5 rounded-lg bg-red-500/15 text-red-500 border border-red-500/30 text-[11px] font-extrabold">
+                🚫 طرد
+              </button>
+            </div>
+          ` : '<span class="text-[10px] text-amber-500 font-black">👑 الهوست</span>'}
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    // =====================================================
+    // 10. عرض المراحل وتحديث الواجهة
+    // =====================================================
+    function onPhaseChanged(newStatus) {
+      stopAllTimers();
+      if (newStatus === 'reveal') {
+        cardFlipped = false;
+        document.getElementById('roleFlipCard').classList.remove('flipped');
+        playSfx('flip');
+      } else if (newStatus === 'discussion') {
+        lastSmartQuestion = '';
+        document.getElementById('localSmartQuestionBox').classList.add('hidden');
+        playSfx('alert');
+      } else if (newStatus === 'voting') {
+        selectedVoteTarget = null;
+        playSfx('alert');
+      } else if (newStatus === 'results') {
+        playSfx('alert');
+      }
+    }
+
+    function renderCurrentPhase() {
+      if (!roomData) return;
+      const status = roomData.status;
+
+      if (status === 'lobby') {
+        showScreen('screen-lobby');
+        renderLobby();
+      } else if (status === 'reveal') {
+        showScreen('screen-reveal');
+        renderRevealPhase();
+      } else if (status === 'discussion') {
+        showScreen('screen-discussion');
+        renderDiscussionPhase();
+      } else if (status === 'voting') {
+        showScreen('screen-voting');
+        renderVotingPhase();
+      } else if (status === 'results') {
+        showScreen('screen-results');
+        renderResultsPhase();
+      }
+    }
+
+    // --- 10.1 صالة الانتظار واختيار الصورة الفريدة ---
+    function renderLobby() {
+      const isHost = roomData.hostId === myId;
+      const players = Object.values(roomData.players || {});
+      const roomVip = Boolean(roomData.vipUnlocked || isVip);
+
+      document.getElementById('lobbyPlayerCount').textContent = `${players.length}/8 لاعبين`;
+      document.getElementById('hostControlBadge').textContent = isHost ? 'أنت الهوست' : 'بانتظار الهوست';
+      document.getElementById('hostStartContainer').classList.toggle('hidden', !isHost);
+      document.getElementById('guestWaitBanner').classList.toggle('hidden', isHost);
+
+      // شبكة اختيار الصورة الرمزية الفريدة داخل الغرفة
+      renderLobbyUniqueAvatarPicker(players);
+
+      // لوحة تحكم الهوست
+      const hostPanel = document.getElementById('lobbyHostControlPanel');
+      hostPanel.classList.toggle('hidden', !isHost);
+      if (isHost) {
+        const lockBtn = document.getElementById('btnHostLockRoom');
+        const lockIcon = document.getElementById('hostLockIcon');
+        const lockLabel = document.getElementById('hostLockLabel');
+        if (roomData.isLocked) {
+          lockBtn.className = 'p-2.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-500 text-xs font-extrabold flex items-center justify-center gap-1.5';
+          lockIcon.textContent = '🔒';
+          lockLabel.textContent = 'مقفلة (اضغط للفتح)';
+        } else {
+          lockBtn.className = 'p-2.5 rounded-xl theme-elevated border border-emerald-500/30 text-emerald-500 text-xs font-extrabold flex items-center justify-center gap-1.5';
+          lockIcon.textContent = '🔓';
+          lockLabel.textContent = 'الغرفة مفتوحة';
+        }
+
+        const muteAllLobbyBtn = document.getElementById('btnHostMuteAllLobby');
+        muteAllLobbyBtn.classList.toggle('hidden', roomData.mode !== 'online');
+      }
+
+      // قائمة اللاعبين
+      const grid = document.getElementById('lobbyPlayersGrid');
+      grid.innerHTML = '';
+      players.forEach(p => {
+        const isRoomHost = p.id === roomData.hostId;
+        const safeName = p.name.replace(/'/g, "\\'");
+        const card = document.createElement('div');
+        card.setAttribute('data-peer-card', p.id);
+        card.className = 'theme-elevated rounded-xl p-2.5 flex items-center justify-between gap-2 transition';
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 overflow-hidden">
+            <div onclick="playAnimalSound('${p.avatar || 'lion'}')" class="w-10 h-10 shrink-0 cursor-pointer">${getAvatarSvg(p.avatar)}</div>
+            <div class="truncate">
+              <span class="text-xs font-black theme-text block truncate">${p.name} ${p.id === myId ? '(أنت)' : ''}</span>
+              <span class="text-[10px] ${isRoomHost ? 'text-amber-500 font-bold' : 'theme-muted'}">${isRoomHost ? '👑 هوست الغرفة' : `${p.score || 0} نقطة`}</span>
+            </div>
+          </div>
+          ${(isHost && p.id !== myId) ? `
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="askTransferCrown('${p.id}', '${safeName}')" title="نقل تاج الهوست"
+                class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 border border-amber-500/30 text-[11px] font-extrabold">
+                👑
+              </button>
+              <button onclick="askKickPlayer('${p.id}', '${safeName}')" title="طرد اللاعب"
+                class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-500 border border-red-500/30 text-[11px] font-extrabold">
+                طرد
+              </button>
+            </div>
+          ` : ''}
+        `;
+        grid.appendChild(card);
+      });
+
+      // المواضيع
+      const catGrid = document.getElementById('lobbyCategoriesGrid');
+      catGrid.innerHTML = '';
+      const activeCatId = roomData.settings?.categoryId || 'food';
+
+      CATEGORIES.forEach(cat => {
+        const locked = cat.vip && !roomVip;
+        const selected = cat.id === activeCatId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !isHost && !locked;
+        btn.onclick = () => {
+          if (locked) {
+            openModal('storeModal');
+            return;
+          }
+          if (isHost) {
+            playSfx('click');
+            set(ref(db, `rooms/${currentRoomCode}/settings/categoryId`), cat.id);
+          }
+        };
+        btn.className = `p-2.5 rounded-xl border text-right flex items-center justify-between gap-1.5 ${
+          selected
+            ? 'bg-emerald-500/20 border-emerald-500 theme-text'
+            : locked
+              ? 'theme-elevated border-amber-500/25 theme-muted opacity-85'
+              : 'theme-elevated theme-text'
+        }`;
+        btn.innerHTML = `
+          <span class="text-xs font-extrabold truncate">${cat.name}</span>
+          ${locked ? '<span class="text-xs shrink-0">🔒</span>' : (selected ? '<span class="text-xs text-emerald-500 shrink-0">✓</span>' : '')}
+        `;
+        catGrid.appendChild(btn);
+      });
+
+      const customBox = document.getElementById('hostCustomTopicInputs');
+      if (isHost && activeCatId === 'custom') {
+        customBox.classList.remove('hidden');
+      } else {
+        customBox.classList.add('hidden');
+      }
+
+      const sabToggle = document.getElementById('lobbySaboteurToggle');
+      const canUseSaboteur = players.length >= 4;
+      sabToggle.checked = Boolean(roomData.settings?.enableSaboteur) && canUseSaboteur;
+      sabToggle.disabled = !isHost || !canUseSaboteur;
+      document.getElementById('lobbySaboteurHint').textContent = players.length < 4
+        ? 'يتطلب وجود 4 لاعبين أو أكثر في الغرفة.'
+        : 'شريك سري يعرف الكلمة والشارد + قناة كتابية سرية بينهما.';
+
+      const currentTimer = roomData.settings?.timerSeconds ?? 60;
+      document.querySelectorAll('.host-timer-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-timer'));
+        btn.disabled = !isHost;
+        btn.className = `host-timer-btn px-2 py-1 rounded-lg text-[11px] font-bold ${
+          val === currentTimer ? 'bg-emerald-500 text-white' : 'theme-muted'
+        }`;
+      });
+    }
+
+    function renderLobbyUniqueAvatarPicker(players) {
+      const pickerGrid = document.getElementById('lobbyAvatarPickerGrid');
+      if (!pickerGrid) return;
+      pickerGrid.innerHTML = '';
+
+      const takenByOthers = {};
+      players.forEach(p => {
+        if (p.id !== myId && p.avatar) {
+          takenByOthers[p.avatar] = p.name;
+        }
+      });
+
+      ANIMAL_AVATARS.forEach(animal => {
+        const ownerName = takenByOthers[animal.id];
+        const isTaken = Boolean(ownerName);
+        const isMine = animal.id === myAvatar;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isTaken;
+        btn.onclick = () => switchLobbyAvatar(animal.id);
+
+        btn.className = `avatar-card rounded-2xl p-1.5 flex flex-col items-center gap-1 relative ${
+          isMine ? 'selected' : (isTaken ? 'taken' : '')
+        }`;
+
+        btn.innerHTML = `
+          <div class="w-11 h-11 rounded-full relative overflow-hidden">
+            ${animal.svg}
+          </div>
+          <span class="text-[10px] font-black theme-text truncate max-w-full">${animal.label}</span>
+          ${isTaken
+            ? `<span class="text-[9px] font-black px-1.5 py-0.2 rounded bg-red-500/85 text-white truncate max-w-full">مأخوذ</span>`
+            : (isMine ? `<span class="text-[9px] font-black text-amber-500">صورتك</span>` : '')
+          }
+        `;
+        pickerGrid.appendChild(btn);
+      });
+    }
+
+    async function switchLobbyAvatar(animalId) {
+      if (!currentRoomCode || !roomData) return;
+      const players = Object.values(roomData.players || {});
+      const alreadyTaken = players.some(p => p.id !== myId && p.avatar === animalId);
+      if (alreadyTaken) {
+        showToast('هذه الصورة محجوزة للاعب آخر في الغرفة!', 'red');
+        return;
+      }
+      myAvatar = animalId;
+      localStorage.setItem('shard_avatar_v2', animalId);
+      playAnimalSound(animalId);
+      await set(ref(db, `rooms/${currentRoomCode}/players/${myId}/avatar`), animalId);
+    }
+
+    function hostUpdateCustomTopic() {
+      if (roomData.hostId !== myId) return;
+      const title = document.getElementById('customTopicTitleInput').value.trim();
+      const secret = document.getElementById('customTopicSecretInput').value.trim();
+      update(ref(db, `rooms/${currentRoomCode}/settings`), {
+        customTitle: title,
+        customSecret: secret
+      });
+    }
+
+    function hostUpdateSettings() {
+      if (roomData.hostId !== myId) return;
+      const enabled = document.getElementById('lobbySaboteurToggle').checked;
+      set(ref(db, `rooms/${currentRoomCode}/settings/enableSaboteur`), enabled);
+    }
+
+    function hostSetTimer(sec) {
+      if (roomData.hostId !== myId) return;
+      playSfx('click');
+      set(ref(db, `rooms/${currentRoomCode}/settings/timerSeconds`), sec);
+    }
+
+    async function hostStartRound() {
+      if (roomData.hostId !== myId) return;
+      const players = Object.values(roomData.players || {});
+      if (players.length < 3) {
+        showToast('لازم يكون في الغرفة 3 لاعبين على الأقل للبدء!', 'amber');
+        return;
+      }
+
+      const catId = roomData.settings?.categoryId || 'food';
+      if (catId === 'custom') {
+        const customTitle = (roomData.settings?.customTitle || '').trim();
+        const customSecret = (roomData.settings?.customSecret || '').trim();
+        if (!customTitle || !customSecret) {
+          showToast('اكتب اسم الموضوع والكلمة السرية في خانات الموضوع المخصص!', 'amber');
+          return;
+        }
+        const customCat = CATEGORIES.find(c => c.id === 'custom');
+        const pool = Array.from(new Set([customSecret, ...customCat.words]));
+        await assignRolesAndLaunch('custom', `✍️ ${customTitle}`, customSecret, pool);
+        return;
+      }
+
+      const cat = CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+      const randomWord = cat.words[Math.floor(Math.random() * cat.words.length)];
+      await assignRolesAndLaunch(cat.id, cat.name, randomWord, cat.words);
+    }
+
+    async function assignRolesAndLaunch(catId, catName, secretWord, wordsPool) {
+      const playerIds = Object.keys(roomData.players);
+      const sharidId = playerIds[Math.floor(Math.random() * playerIds.length)];
+
+      const useDistractor = Boolean(roomData.settings?.enableSaboteur) && playerIds.length >= 4;
+      let distractorId = null;
+
+      if (useDistractor) {
+        const candidates = playerIds.filter(id => id !== sharidId);
+        distractorId = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      const updates = {};
+      playerIds.forEach(pid => {
+        updates[`players/${pid}/ready`] = false;
+      });
+
+      updates['status'] = 'reveal';
+      updates['secretChat'] = null; // تصفير المحادثة السرية مع كل جولة جديدة
+      updates['round'] = {
+        categoryId: catId,
+        categoryName: catName,
+        secretWord: secretWord,
+        wordsPool: wordsPool,
+        sharidId: sharidId,
+        distractorId: distractorId,
+        pairIndex: 0,
+        broadcastQuestion: null,
+        votes: {},
+        sharidGuess: null
+      };
+
+      await update(ref(db, `rooms/${currentRoomCode}`), updates);
+    }
+
+    // --- 10.2 شاشة البطاقة السرية التفاعلية ---
+    function renderRevealPhase() {
+      const round = roomData.round;
+      if (!round) return;
+
+      document.getElementById('revealCategoryName').textContent = round.categoryName;
+
+      const players = Object.values(roomData.players || {});
+      const readyCount = players.filter(p => p.ready).length;
+      document.getElementById('revealReadyBadge').textContent = `${readyCount}/${players.length} جاهزين`;
+
+      const myReady = Boolean(roomData.players[myId]?.ready);
+      const readyBtn = document.getElementById('btnConfirmReady');
+      readyBtn.disabled = myReady;
+      readyBtn.textContent = myReady ? 'بانتظار بقية اللاعبين...' : 'أنا جاهز للنقاش';
+
+      const backFace = document.getElementById('roleCardBackFace');
+      const pill = document.getElementById('roleTagPill');
+      const headline = document.getElementById('roleHeadline');
+      const secretSub = document.getElementById('roleSecretSub');
+      const secretMain = document.getElementById('roleSecretMain');
+      const guidance = document.getElementById('roleGuidance');
+
+      if (round.sharidId === myId) {
+        const accompliceName = round.distractorId ? roomData.players[round.distractorId]?.name : null;
+        backFace.className = 'flip-card-back theme-card p-6 flex flex-col items-center justify-center text-center border-2 border-red-500/70';
+        pill.className = 'text-xs font-black px-3 py-1 rounded-full mb-3 bg-red-500/20 text-red-500';
+        pill.textContent = `الموضوع: ${round.categoryName}`;
+        headline.className = 'text-2xl font-black text-red-500 mb-2';
+        headline.textContent = 'أنت الشارد!';
+        secretSub.textContent = accompliceName ? `شريكك المشتّت هو: ${accompliceName}` : 'تنبيه:';
+        secretMain.className = 'text-base font-black text-red-500';
+        secretMain.textContent = 'ما تعرف الكلمة السرية! مثّل إنك فاهمها';
+        guidance.textContent = accompliceName
+          ? 'تقدر تتواصل كتابياً بالسر مع المشتّت في الأسفل للتنسيق!'
+          : 'اسمع أسئلتهم بتركيز وحاول تلقط الكلمة السرية بدون ما ينكشف توترك.';
+      } else if (round.distractorId === myId) {
+        const sharidName = roomData.players[round.sharidId]?.name || 'الشارد';
+        backFace.className = 'flip-card-back theme-card p-6 flex flex-col items-center justify-center text-center border-2 border-amber-500/70';
+        pill.className = 'text-xs font-black px-3 py-1 rounded-full mb-3 bg-amber-500/20 text-amber-500';
+        pill.textContent = `الموضوع: ${round.categoryName}`;
+        headline.className = 'text-2xl font-black text-amber-500 mb-2';
+        headline.textContent = 'أنت المشتّت!';
+        secretSub.innerHTML = `الكلمة هي: <strong class="text-emerald-500">${round.secretWord}</strong>`;
+        secretMain.className = 'text-base font-black text-amber-500 mt-1';
+        secretMain.textContent = `والشارد هو: ${sharidName}`;
+        guidance.textContent = 'عندك قناة سرية أسفل الشاشة مع الشارد للتنسيق بالخفاء!';
+      } else {
+        backFace.className = 'flip-card-back theme-card p-6 flex flex-col items-center justify-center text-center border-2 border-emerald-500/70';
+        pill.className = 'text-xs font-black px-3 py-1 rounded-full mb-3 bg-emerald-500/20 text-emerald-500';
+        pill.textContent = `الموضوع: ${round.categoryName}`;
+        headline.className = 'text-2xl font-black text-emerald-500 mb-2';
+        headline.textContent = 'أنت داخل السالفة';
+        secretSub.textContent = 'الكلمة السرية هي:';
+        secretMain.className = 'text-3xl font-black text-emerald-500';
+        secretMain.textContent = round.secretWord;
+        guidance.textContent = 'اسأل أسئلة ذكية تكشف الشارد بدون ما تلمّح له بالكلمة!';
+      }
+
+      if (roomData.hostId === myId && readyCount >= players.length && players.length >= 3) {
+        const timerSec = roomData.settings?.timerSeconds || 0;
+        const endTimestamp = timerSec > 0 ? (Date.now() + timerSec * 1000) : 0;
+        update(ref(db, `rooms/${currentRoomCode}`), {
+          status: 'discussion',
+          'round/discussionEndAt': endTimestamp
+        });
+      }
+    }
+
+    function flipRoleCard() {
+      playSfx('flip');
+      cardFlipped = !cardFlipped;
+      document.getElementById('roleFlipCard').classList.toggle('flipped', cardFlipped);
+    }
+
+    function markPlayerReady() {
+      if (!cardFlipped) flipRoleCard();
+      playSfx('click');
+      set(ref(db, `rooms/${currentRoomCode}/players/${myId}/ready`), true);
+    }
+
+    // --- 10.3 مرحلة النقاش والأسئلة الذكية ---
+    function renderDiscussionPhase() {
+      const round = roomData.round;
+      if (!round) return;
+
+      const isHost = roomData.hostId === myId;
+      document.getElementById('discussCategoryName').textContent = round.categoryName;
+      document.getElementById('hostVoteBtnContainer').classList.toggle('hidden', !isHost);
+      document.getElementById('btnNextPair').classList.toggle('hidden', !isHost);
+
+      const players = Object.values(roomData.players || {});
+      if (players.length >= 2) {
+        const idx = (round.pairIndex || 0) % players.length;
+        const asker = players[idx];
+        const target = players[(idx + 1) % players.length];
+        document.getElementById('pairAskerAvatar').innerHTML = getAvatarSvg(asker.avatar);
+        document.getElementById('pairAskerName').textContent = asker.name;
+        document.getElementById('pairTargetAvatar').innerHTML = getAvatarSvg(target.avatar);
+        document.getElementById('pairTargetName').textContent = target.name;
+      }
+
+      const bBanner = document.getElementById('broadcastQuestionBanner');
+      if (round.broadcastQuestion && round.broadcastQuestion.text) {
+        bBanner.classList.remove('hidden');
+        document.getElementById('broadcastSenderName').textContent = round.broadcastQuestion.sender;
+        document.getElementById('broadcastQuestionContent').textContent = `«${round.broadcastQuestion.text}»`;
+      } else {
+        bBanner.classList.add('hidden');
+      }
+
+      const endAt = round.discussionEndAt || 0;
+      const timerBox = document.getElementById('discussTimerBox');
+      if (endAt > 0) {
+        timerBox.classList.remove('hidden');
+        startSyncedDiscussionTimer(endAt);
+      } else {
+        timerBox.classList.add('hidden');
+      }
+    }
+
+    function startSyncedDiscussionTimer(endAt) {
+      if (clientTimerInterval) clearInterval(clientTimerInterval);
+      const updateTick = () => {
+        const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+        const el = document.getElementById('discussTimerText');
+        el.textContent = `${left}s`;
+        if (left <= 10 && left > 0) {
+          el.className = 'text-2xl font-black text-red-500 tabular-nums animate-pulse';
+          playSfx('tick');
+        } else {
+          el.className = 'text-2xl font-black text-amber-500 tabular-nums';
+        }
+        if (left <= 0) clearInterval(clientTimerInterval);
+      };
+      updateTick();
+      clientTimerInterval = setInterval(updateTick, 1000);
+    }
+
+    function cycleQuestionPair() {
+      if (roomData.hostId !== myId) return;
+      playSfx('click');
+      const nextIdx = ((roomData.round?.pairIndex || 0) + 1);
+      set(ref(db, `rooms/${currentRoomCode}/round/pairIndex`), nextIdx);
+    }
+
+    function generateSmartQuestion() {
+      playSfx('click');
+      const catId = roomData.round?.categoryId || 'food';
+      const cat = CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+      const pool = cat.questions;
+      let q = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1 && q === lastSmartQuestion) {
+        q = pool.find(item => item !== lastSmartQuestion) || q;
+      }
+      lastSmartQuestion = q;
+      document.getElementById('localSmartQuestionText').textContent = `«${q}»`;
+      document.getElementById('localSmartQuestionBox').classList.remove('hidden');
+      document.getElementById('localSmartQuestionBox').classList.add('flex');
+    }
+
+    function broadcastSmartQuestion() {
+      if (!lastSmartQuestion) return;
+      playSfx('alert');
+      set(ref(db, `rooms/${currentRoomCode}/round/broadcastQuestion`), {
+        sender: myName,
+        text: lastSmartQuestion,
+        ts: Date.now()
+      });
+      showToast('تم عرض السؤال على شاشات جميع اللاعبين!', 'emerald');
+    }
+
+    function hostStartVoting() {
+      if (roomData.hostId !== myId) return;
+      playSfx('alert');
+      set(ref(db, `rooms/${currentRoomCode}/status`), 'voting');
+    }
+
+    // --- 10.4 مرحلة التصويت المباشر ---
+    function renderVotingPhase() {
+      const players = Object.values(roomData.players || {});
+      const votes = roomData.round?.votes || {};
+      const votedCount = Object.keys(votes).length;
+
+      document.getElementById('voteCountStatus').textContent = `${votedCount}/${players.length} صوّتوا`;
+
+      const iAlreadyVoted = Boolean(votes[myId]);
+      document.getElementById('btnSubmitVote').classList.toggle('hidden', iAlreadyVoted);
+      document.getElementById('voteWaitingMsg').classList.toggle('hidden', !iAlreadyVoted);
+
+      const list = document.getElementById('votingCandidatesList');
+      list.innerHTML = '';
+
+      players.forEach(p => {
+        if (p.id === myId) return;
+        const isSelected = selectedVoteTarget === p.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = iAlreadyVoted;
+        btn.onclick = () => {
+          playSfx('click');
+          selectedVoteTarget = p.id;
+          document.getElementById('btnSubmitVote').disabled = false;
+          renderVotingPhase();
+        };
+        btn.className = `w-full p-3 rounded-2xl border flex items-center justify-between ${
+          isSelected
+            ? 'bg-amber-500/20 border-amber-500 theme-text'
+            : 'theme-elevated theme-text'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 shrink-0">${getAvatarSvg(p.avatar)}</div>
+            <span class="text-sm font-black">${p.name}</span>
+          </div>
+          <span class="w-5 h-5 rounded-full border-2 ${isSelected ? 'bg-amber-500 border-amber-300' : 'border-slate-500'}"></span>
+        `;
+        list.appendChild(btn);
+      });
+
+      if (roomData.hostId === myId && votedCount >= players.length && players.length >= 3) {
+        prepareResultsAndGuessOptions();
+      }
+    }
+
+    function submitMyVote() {
+      if (!selectedVoteTarget) return;
+      playSfx('click');
+      set(ref(db, `rooms/${currentRoomCode}/round/votes/${myId}`), selectedVoteTarget);
+    }
+
+    async function prepareResultsAndGuessOptions() {
+      const round = roomData.round;
+      const secret = round.secretWord;
+      const pool = round.wordsPool || [];
+      const decoys = pool.filter(w => w !== secret);
+
+      for (let i = decoys.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [decoys[i], decoys[j]] = [decoys[j], decoys[i]];
+      }
+
+      // 8 خيارات للشارد لتخمين الكلمة السرية
+      let options = [secret, ...decoys.slice(0, 7)];
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+
+      await update(ref(db, `rooms/${currentRoomCode}`), {
+        status: 'results',
+        'round/guessOptions': options,
+        'round/guessEndAt': Date.now() + 20000,
+        'round/scoresApplied': false
+      });
+    }
+
+    // --- 10.5 القناة الكتابية السرية (الشارد × المشتّت فقط) ---
+    function renderSecretAllianceChat() {
+      const panel = document.getElementById('secretAllianceChatPanel');
+      if (!roomData || !roomData.round) {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        return;
+      }
+
+      const round = roomData.round;
+      const isSecretPhase = ['reveal', 'discussion', 'voting'].includes(roomData.status);
+      const hasAccomplice = Boolean(round.distractorId);
+      const amIAllianceMember = (myId === round.sharidId || myId === round.distractorId);
+
+      // إخفاء تام عن أي لاعب عادي
+      if (!isSecretPhase || !hasAccomplice || !amIAllianceMember) {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      panel.classList.add('flex');
+
+      const partnerId = myId === round.sharidId ? round.distractorId : round.sharidId;
+      const partner = roomData.players?.[partnerId] || { name: 'شريكك', avatar: 'wolf' };
+      const roleLabel = myId === round.sharidId ? 'المشتّت' : 'الشارد';
+
+      document.getElementById('secretPartnerAvatar').innerHTML = getAvatarSvg(partner.avatar);
+      document.getElementById('secretPartnerName').textContent = `${partner.name} (${roleLabel})`;
+
+      // أزرار الردود السريعة حسب الدور
+      const quickGrid = document.getElementById('secretQuickRepliesGrid');
+      const presets = myId === round.sharidId ? SHARID_QUICK_REPLIES : ACCOMPLICE_QUICK_REPLIES;
+      quickGrid.innerHTML = '';
+      presets.forEach(txt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = txt;
+        btn.onclick = () => pushSecretMessageToDb(txt);
+        btn.className = 'px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-[10px] font-extrabold';
+        quickGrid.appendChild(btn);
+      });
+
+      // عرض الرسائل السرية
+      const msgsObj = roomData.secretChat || {};
+      const msgsList = Object.values(msgsObj).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      const msgBox = document.getElementById('secretMessagesBox');
+
+      if (msgsList.length === 0) {
+        msgBox.innerHTML = '<span class="text-[11px] theme-muted text-center py-2">أرسل همسة سرية لشريكك للتنسيق بدون صوت...</span>';
+      } else {
+        msgBox.innerHTML = '';
+        msgsList.forEach(m => {
+          const isMine = m.senderId === myId;
+          const bubble = document.createElement('div');
+          bubble.className = `px-3 py-1.5 rounded-xl max-w-[85%] font-bold ${
+            isMine
+              ? 'self-start bg-purple-600 text-white'
+              : 'self-end theme-elevated theme-text border border-purple-500/30'
+          }`;
+          bubble.innerHTML = `<span class="text-[9px] opacity-75 block">${isMine ? 'أنت' : m.senderName}</span>${escapeHtml(m.text)}`;
+          msgBox.appendChild(bubble);
+        });
+        msgBox.scrollTop = msgBox.scrollHeight;
+      }
+
+      // نبضة بصرية صامتة عند وصول رسالة جديدة من الشريك (بدون صوت حتى لا ينكشف في المجلس)
+      if (msgsList.length > lastSecretMsgCount) {
+        const latest = msgsList[msgsList.length - 1];
+        if (latest && latest.senderId !== myId) {
+          panel.classList.add('stealth-alert');
+          setTimeout(() => panel.classList.remove('stealth-alert'), 3000);
+        }
+      }
+      lastSecretMsgCount = msgsList.length;
+    }
+
+    function toggleSecretChatBody() {
+      secretChatCollapsed = !secretChatCollapsed;
+      document.getElementById('secretChatCollapsibleBody').classList.toggle('hidden', secretChatCollapsed);
+      document.getElementById('btnToggleSecretCollapse').textContent = secretChatCollapsed ? 'إظهار' : 'إخفاء';
+    }
+
+    function sendSecretChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('secretChatInput');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      pushSecretMessageToDb(text);
+    }
+
+    async function pushSecretMessageToDb(text) {
+      if (!currentRoomCode || !roomData?.round) return;
+      const round = roomData.round;
+      if (myId !== round.sharidId && myId !== round.distractorId) return;
+
+      const chatListRef = ref(db, `rooms/${currentRoomCode}/secretChat`);
+      const newMsgRef = push(chatListRef);
+      await set(newMsgRef, {
+        senderId: myId,
+        senderName: myName,
+        text: text,
+        ts: Date.now()
+      });
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // --- 10.6 النتائج وتخمين الشارد ---
+    function renderResultsPhase() {
+      const round = roomData.round;
+      if (!round) return;
+
+      const playersMap = roomData.players || {};
+      const playersList = Object.values(playersMap);
+      const sharidPlayer = playersMap[round.sharidId] || { name: 'الشارد', avatar: 'wolf' };
+
+      document.getElementById('resultSharidAvatar').innerHTML = getAvatarSvg(sharidPlayer.avatar);
+      document.getElementById('resultSharidName').textContent = sharidPlayer.name;
+      document.getElementById('guessSharidTargetName').textContent = sharidPlayer.name;
+
+      const distRow = document.getElementById('resultDistractorRow');
+      if (round.distractorId && playersMap[round.distractorId]) {
+        distRow.classList.remove('hidden');
+        document.getElementById('resultDistractorName').textContent = playersMap[round.distractorId].name;
+      } else {
+        distRow.classList.add('hidden');
+      }
+
+      const votes = round.votes || {};
+      const tally = {};
+      const votesListEl = document.getElementById('resultVotesList');
+      votesListEl.innerHTML = '';
+
+      Object.entries(votes).forEach(([voterId, targetId]) => {
+        tally[targetId] = (tally[targetId] || 0) + 1;
+        const voterName = playersMap[voterId]?.name || 'لاعب';
+        const targetName = playersMap[targetId]?.name || 'لاعب';
+        const hit = targetId === round.sharidId;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between theme-card px-3 py-2 rounded-lg';
+        row.innerHTML = `
+          <span class="font-bold theme-text">${voterName} ⬅ <strong>${targetName}</strong></span>
+          <span class="text-[11px] font-black ${hit ? 'text-emerald-500' : 'theme-muted'}">${hit ? 'صاده (+100)' : 'خطأ'}</span>
+        `;
+        votesListEl.appendChild(row);
+      });
+
+      const counts = Object.values(tally);
+      const maxVotes = counts.length ? Math.max(...counts) : 0;
+      const sharidVotes = tally[round.sharidId] || 0;
+      const topTied = counts.filter(c => c === maxVotes).length;
+      const sharidCaught = (sharidVotes === maxVotes && topTied === 1 && sharidVotes > 0);
+
+      const verdictEl = document.getElementById('resultVoteVerdict');
+      if (sharidCaught) {
+        verdictEl.className = 'p-3 rounded-2xl text-xs font-black bg-emerald-500/15 border border-emerald-500/30 text-emerald-500';
+        verdictEl.textContent = `كفو! الأغلبية كشفوا ${sharidPlayer.name}!`;
+      } else {
+        verdictEl.className = 'p-3 rounded-2xl text-xs font-black bg-amber-500/15 border border-amber-500/30 text-amber-500';
+        verdictEl.textContent = `ذيب! ${sharidPlayer.name} قدر يموّه عليكم ونجا من التصويت (+150 نقطة)!`;
+      }
+
+      const guessCard = document.getElementById('sharidGuessCard');
+      const finalCard = document.getElementById('finalScoreboardCard');
+      const amISharid = myId === round.sharidId;
+
+      if (!round.sharidGuess) {
+        guessCard.classList.remove('hidden');
+        finalCard.classList.add('hidden');
+
+        document.getElementById('guessInstructionText').innerHTML = amISharid
+          ? `أنت الشارد يا <strong class="text-amber-500">${sharidPlayer.name}</strong>! اختر الكلمة السرية (+100 نقطة):`
+          : `بانتظار <strong class="theme-text">${sharidPlayer.name}</strong> يخمن الكلمة السرية...`;
+
+        const optionsGrid = document.getElementById('guessOptionsGrid');
+        optionsGrid.innerHTML = '';
+        (round.guessOptions || []).forEach(word => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !amISharid;
+          btn.textContent = word;
+          btn.onclick = () => submitSharidGuess(word);
+          btn.className = `p-3 rounded-xl border text-xs font-black ${
+            amISharid
+              ? 'theme-elevated hover:bg-amber-500/20 border-amber-500/40 theme-text cursor-pointer'
+              : 'theme-elevated theme-muted cursor-default opacity-75'
+          }`;
+          optionsGrid.appendChild(btn);
+        });
+
+        startGuessCountdown(round.guessEndAt || (Date.now() + 20000));
+      } else {
+        if (guessTimerInterval) clearInterval(guessTimerInterval);
+        guessCard.classList.add('hidden');
+        finalCard.classList.remove('hidden');
+
+        const guessedWord = round.sharidGuess;
+        const guessedCorrectly = guessedWord === round.secretWord;
+        const banner = document.getElementById('guessResultBanner');
+
+        if (guessedWord === '__TIMEOUT__') {
+          banner.className = 'p-3 rounded-xl text-xs font-black mb-2 bg-red-500/15 border border-red-500/30 text-red-500';
+          banner.textContent = `انتهى الوقت قبل ما يخمن ${sharidPlayer.name} الكلمة!`;
+        } else if (guessedCorrectly) {
+          banner.className = 'p-3 rounded-xl text-xs font-black mb-2 bg-emerald-500/20 border border-emerald-500/40 text-emerald-500';
+          banner.textContent = `مستحيل! ${sharidPlayer.name} لقط الكلمة السرية وخطف +100 نقطة إضافية!`;
+          triggerConfetti();
+        } else {
+          banner.className = 'p-3 rounded-xl text-xs font-black mb-2 bg-red-500/15 border border-red-500/30 text-red-500';
+          banner.textContent = `خمن ${sharidPlayer.name} كلمة «${guessedWord}» وطلعت خطأ!`;
+        }
+
+        document.getElementById('finalRevealedWord').textContent = round.secretWord;
+
+        if (roomData.hostId === myId && !round.scoresApplied) {
+          applyRoundScores(sharidCaught, guessedCorrectly);
+        }
+
+        const scoresList = document.getElementById('cumulativeScoresList');
+        scoresList.innerHTML = '';
+        const sorted = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
+        sorted.forEach((p, idx) => {
+          const rankLabel = idx === 0 ? '1.' : idx === 1 ? '2.' : idx === 2 ? '3.' : `${idx + 1}.`;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between theme-card px-3.5 py-2.5 rounded-xl';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-black text-amber-500 w-5">${rankLabel}</span>
+              <div class="w-9 h-9 shrink-0">${getAvatarSvg(p.avatar)}</div>
+              <span class="text-xs font-black theme-text">${p.name}</span>
+            </div>
+            <span class="text-xs font-black text-amber-500">${p.score || 0} نقطة</span>
+          `;
+          scoresList.appendChild(row);
+        });
+
+        const isHost = roomData.hostId === myId;
+        document.getElementById('hostNewRoundArea').classList.toggle('hidden', !isHost);
+        document.getElementById('guestNewRoundWait').classList.toggle('hidden', isHost);
+      }
+    }
+
+    function startGuessCountdown(endAt) {
+      if (guessTimerInterval) clearInterval(guessTimerInterval);
+      const tick = () => {
+        const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+        document.getElementById('guessTimerBadge').textContent = `${left}s`;
+        if (left <= 0) {
+          clearInterval(guessTimerInterval);
+          if (roomData && roomData.hostId === myId && !roomData.round?.sharidGuess) {
+            set(ref(db, `rooms/${currentRoomCode}/round/sharidGuess`), '__TIMEOUT__');
+          }
+        }
+      };
+      tick();
+      guessTimerInterval = setInterval(tick, 1000);
+    }
+
+    function submitSharidGuess(word) {
+      if (myId !== roomData.round?.sharidId) return;
+      playSfx('click');
+      set(ref(db, `rooms/${currentRoomCode}/round/sharidGuess`), word);
+    }
+
+    async function applyRoundScores(sharidCaught, guessedCorrectly) {
+      const round = roomData.round;
+      const players = roomData.players || {};
+      const votes = round.votes || {};
+      const updates = { 'round/scoresApplied': true };
+
+      Object.keys(players).forEach(pid => {
+        let earned = 0;
+        if (pid === round.sharidId) {
+          if (!sharidCaught) earned += 150;
+          if (guessedCorrectly) earned += 100;
+        } else if (pid === round.distractorId) {
+          if (!sharidCaught) earned += 120;
+        } else {
+          if (votes[pid] === round.sharidId) earned += 100;
+        }
+        const currentScore = players[pid].score || 0;
+        updates[`players/${pid}/score`] = currentScore + earned;
+      });
+
+      await update(ref(db, `rooms/${currentRoomCode}`), updates);
+    }
+
+    function hostNextRound() {
+      if (roomData.hostId !== myId) return;
+      playSfx('click');
+      set(ref(db, `rooms/${currentRoomCode}/status`), 'lobby');
+    }
+
+    // =====================================================
+    // 11. المحادثة الصوتية المباشرة (WebRTC - وضع الأونلاين فقط)
+    // =====================================================
+    let localStream = null;
+    let isMicMuted = false;
+    let peerConnections = {};
+    let peerAnalysers = {};
+    let localMutedPeers = {};
+    let signalUnsubscribe = null;
+    let speakingAnimFrame = null;
+
+    const RTC_CONFIG = {
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    };
+
+    async function joinVoiceChat() {
+      if (!roomData || roomData.mode !== 'online') return;
+      playSfx('click');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('متصفحك لا يدعم المحادثة الصوتية.', 'red');
+        return;
+      }
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          video: false
+        });
+      } catch (err) {
+        showToast('تعذّر الوصول للمايك! اسمح بالمايكروفون في إعدادات المتصفح.', 'red');
+        return;
+      }
+
+      isMicMuted = false;
+      document.getElementById('btnJoinVoice').classList.add('hidden');
+      document.getElementById('btnMuteMic').classList.remove('hidden');
+      document.getElementById('voicePeersStrip').classList.remove('hidden');
+      document.getElementById('voicePeersStrip').classList.add('flex');
+      document.getElementById('voiceStatusText').textContent = 'متصل بالصوت المباشر — الكل يسمعك';
+
+      setupAudioLevelAnalyser(myId, localStream);
+      startSpeakingMonitor();
+
+      const voiceReadyRef = ref(db, `rooms/${currentRoomCode}/voiceReady/${myId}`);
+      await set(voiceReadyRef, true);
+      onDisconnect(voiceReadyRef).remove();
+
+      const mySignalsRef = ref(db, `rooms/${currentRoomCode}/signals/${myId}`);
+      signalUnsubscribe = onChildAdded(mySignalsRef, async (snap) => {
+        const msg = snap.val();
+        if (!msg) return;
+        await handleIncomingSignal(msg);
+        remove(snap.ref);
+      });
+
+      const voiceReadyMap = roomData.voiceReady || {};
+      Object.keys(voiceReadyMap).forEach(peerId => {
+        if (peerId !== myId && myId < peerId) {
+          initiatePeerConnection(peerId, true);
+        }
+      });
+
+      syncVoicePeersList();
+    }
+
+    function syncVoicePeersList() {
+      if (!roomData || roomData.mode !== 'online') return;
+      const voiceReadyMap = roomData.voiceReady || {};
+      const playersMap = roomData.players || {};
+
+      if (localStream) {
+        Object.keys(voiceReadyMap).forEach(peerId => {
+          if (peerId !== myId && playersMap[peerId] && !peerConnections[peerId] && myId < peerId) {
+            initiatePeerConnection(peerId, true);
+          }
+        });
+        Object.keys(peerConnections).forEach(peerId => {
+          if (!voiceReadyMap[peerId] || !playersMap[peerId]) {
+            closePeerConnection(peerId);
+          }
+        });
+      }
+
+      const strip = document.getElementById('voicePeersStrip');
+      strip.innerHTML = '';
+      Object.keys(voiceReadyMap).forEach(pid => {
+        const p = playersMap[pid];
+        if (!p) return;
+        const isPeerMutedLocally = Boolean(localMutedPeers[pid]);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.setAttribute('data-voice-chip', pid);
+        chip.onclick = () => {
+          if (pid === myId) return;
+          localMutedPeers[pid] = !localMutedPeers[pid];
+          const audioEl = document.getElementById(`audio_${pid}`);
+          if (audioEl) audioEl.muted = localMutedPeers[pid];
+          syncVoicePeersList();
+        };
+        chip.className = 'px-2.5 py-1 rounded-full theme-elevated text-[11px] font-bold theme-text flex items-center gap-1.5';
+        chip.innerHTML = `
+          <div class="w-5 h-5 shrink-0">${getAvatarSvg(p.avatar)}</div>
+          <span>${p.name}</span>
+          ${pid !== myId ? `<span class="text-[10px]">${isPeerMutedLocally ? '🔇' : '🔊'}</span>` : ''}
+        `;
+        strip.appendChild(chip);
+      });
+    }
+
+    async function initiatePeerConnection(peerId, isOfferer) {
+      if (peerConnections[peerId]) return peerConnections[peerId];
+
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      peerConnections[peerId] = pc;
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && currentRoomCode) {
+          push(ref(db, `rooms/${currentRoomCode}/signals/${peerId}`), {
+            from: myId,
+            type: 'candidate',
+            candidate: event.candidate.toJSON()
+          });
+        }
+      };
+
+      pc.ontrack = (event) => {
+        const remoteStream = event.streams[0];
+        let audioEl = document.getElementById(`audio_${peerId}`);
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.id = `audio_${peerId}`;
+          audioEl.autoplay = true;
+          audioEl.playsInline = true;
+          document.getElementById('remoteAudioContainer').appendChild(audioEl);
+        }
+        audioEl.srcObject = remoteStream;
+        audioEl.muted = Boolean(localMutedPeers[peerId]);
+        setupAudioLevelAnalyser(peerId, remoteStream);
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
+          closePeerConnection(peerId);
+        }
+      };
+
+      if (isOfferer) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        push(ref(db, `rooms/${currentRoomCode}/signals/${peerId}`), {
+          from: myId,
+          type: 'offer',
+          sdp: pc.localDescription.toJSON()
+        });
+      }
+
+      return pc;
+    }
+
+    async function handleIncomingSignal(msg) {
+      const senderId = msg.from;
+      if (!senderId || !localStream) return;
+
+      if (msg.type === 'offer') {
+        const pc = await initiatePeerConnection(senderId, false);
+        await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        push(ref(db, `rooms/${currentRoomCode}/signals/${senderId}`), {
+          from: myId,
+          type: 'answer',
+          sdp: pc.localDescription.toJSON()
+        });
+      } else if (msg.type === 'answer') {
+        const pc = peerConnections[senderId];
+        if (pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        }
+      } else if (msg.type === 'candidate') {
+        const pc = peerConnections[senderId];
+        if (pc && msg.candidate) {
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+          } catch (e) {}
+        }
+      }
+    }
+
+    function closePeerConnection(peerId) {
+      if (peerConnections[peerId]) {
+        peerConnections[peerId].close();
+        delete peerConnections[peerId];
+      }
+      delete peerAnalysers[peerId];
+      const audioEl = document.getElementById(`audio_${peerId}`);
+      if (audioEl) audioEl.remove();
+    }
+
+    function toggleLocalMute(forceMute = null) {
+      if (!localStream) return;
+      playSfx('click');
+      isMicMuted = forceMute !== null ? forceMute : !isMicMuted;
+      localStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted);
+
+      const btn = document.getElementById('btnMuteMic');
+      if (isMicMuted) {
+        btn.className = 'px-3 py-2 rounded-xl bg-red-500/20 text-red-500 border border-red-500/40 font-extrabold text-xs';
+        btn.textContent = 'مكتوم 🔇';
+      } else {
+        btn.className = 'px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-500 border border-emerald-500/40 font-extrabold text-xs';
+        btn.textContent = 'المايك مفتوح';
+      }
+    }
+
+    function setupAudioLevelAnalyser(peerId, stream) {
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        peerAnalysers[peerId] = { analyser, dataArray };
+      } catch (e) {}
+    }
+
+    function startSpeakingMonitor() {
+      if (speakingAnimFrame) cancelAnimationFrame(speakingAnimFrame);
+      const checkLevels = () => {
+        Object.entries(peerAnalysers).forEach(([pid, obj]) => {
+          obj.analyser.getByteFrequencyData(obj.dataArray);
+          let sum = 0;
+          for (let i = 0; i < obj.dataArray.length; i++) sum += obj.dataArray[i];
+          const avg = sum / obj.dataArray.length;
+          const isSpeaking = avg > 18 && !(pid === myId && isMicMuted);
+
+          const chip = document.querySelector(`[data-voice-chip="${pid}"]`);
+          const card = document.querySelector(`[data-peer-card="${pid}"]`);
+          if (chip) chip.classList.toggle('speaking-ring', isSpeaking);
+          if (card) card.classList.toggle('speaking-ring', isSpeaking);
+        });
+        speakingAnimFrame = requestAnimationFrame(checkLevels);
+      };
+      speakingAnimFrame = requestAnimationFrame(checkLevels);
+    }
+
+    function leaveVoiceChat() {
+      if (speakingAnimFrame) cancelAnimationFrame(speakingAnimFrame);
+      if (signalUnsubscribe) {
+        signalUnsubscribe();
+        signalUnsubscribe = null;
+      }
+      if (currentRoomCode) {
+        remove(ref(db, `rooms/${currentRoomCode}/voiceReady/${myId}`));
+      }
+      Object.keys(peerConnections).forEach(pid => closePeerConnection(pid));
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      document.getElementById('btnJoinVoice').classList.remove('hidden');
+      document.getElementById('btnMuteMic').classList.add('hidden');
+      document.getElementById('voicePeersStrip').classList.add('hidden');
+      document.getElementById('voiceStatusText').textContent = 'اضغط لتفعيل المايك والتحدث مع الغرفة';
+    }
+
+    // =====================================================
+    // 12. أدوات مساعدة وربط الدوال بنافذة المتصفح
+    // =====================================================
+    function showScreen(screenId) {
+      ['screen-home', 'screen-lobby', 'screen-reveal', 'screen-discussion', 'screen-voting', 'screen-results'].forEach(id => {
+        const el = document.getElementById(id);
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      });
+      const target = document.getElementById(screenId);
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+    }
+
+    function openModal(id) {
+      playSfx('click');
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      playSfx('click');
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    let toastTimeout = null;
+    function showToast(msg, color = 'emerald') {
+      const el = document.getElementById('globalToast');
+      const styles = {
+        emerald: 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-500',
+        amber: 'bg-amber-500/20 border border-amber-500/40 text-amber-500',
+        red: 'bg-red-500/20 border border-red-500/40 text-red-500'
+      };
+      el.className = `rounded-xl px-4 py-3 text-xs font-extrabold text-center shadow-lg animate-in ${styles[color] || styles.emerald}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    function stopAllTimers() {
+      if (clientTimerInterval) clearInterval(clientTimerInterval);
+      if (guessTimerInterval) clearInterval(guessTimerInterval);
+    }
+
+    function triggerConfetti() {
+      const colors = ['#10B981', '#F59E0B', '#38BDF8', '#EF4444', '#A855F7'];
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        piece.style.animationDuration = (Math.random() * 1.5 + 1.5) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3200);
+      }
+    }
+
+    // تعريض الدوال للـ HTML inline handlers
+    Object.assign(window, {
+      toggleTheme,
+      toggleSfx,
+      openModal,
+      closeModal,
+      selectRoomMode,
+      createRoom,
+      joinRoom,
+      leaveRoom,
+      copyInviteLink,
+      redeemVipCode,
+      hostToggleLockRoom,
+      askResetScores,
+      askTransferCrown,
+      askKickPlayer,
+      hostMuteAllMics,
+      hostReturnToLobby,
+      hostUpdateCustomTopic,
+      hostUpdateSettings,
+      hostSetTimer,
+      hostStartRound,
+      flipRoleCard,
+      markPlayerReady,
+      cycleQuestionPair,
+      generateSmartQuestion,
+      broadcastSmartQuestion,
+      hostStartVoting,
+      submitMyVote,
+      hostNextRound,
+      joinVoiceChat,
+      toggleLocalMute,
+      playAnimalSound,
+      toggleSecretChatBody,
+      sendSecretChatMessage
+    });
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
