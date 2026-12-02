@@ -197,36 +197,36 @@
         };
 
         switch (id) {
-          case 'lion': // زئير عميق مهيب
+          case 'lion':
             playTone('sawtooth', 135, 165, 62, 0.65, 0.18, 0);
             playTone('triangle', 90, 110, 48, 0.65, 0.14, 0.03);
             break;
-          case 'falcon': // صيحة صقر حادة
+          case 'falcon':
             playTone('sine', 1650, 1300, 720, 0.42, 0.13, 0);
             playTone('triangle', 1450, 980, 620, 0.35, 0.08, 0.08);
             break;
-          case 'wolf': // عواء ذئب طويل متصاعد ثم نازل
+          case 'wolf':
             playTone('sine', 290, 540, 340, 0.78, 0.15, 0);
             playTone('triangle', 580, 1080, 680, 0.75, 0.05, 0.02);
             break;
-          case 'tiger': // زمجرة نمر متقطعة
+          case 'tiger':
             playTone('sawtooth', 180, 125, 78, 0.25, 0.15, 0);
             playTone('sawtooth', 165, 110, 68, 0.32, 0.16, 0.22);
             break;
-          case 'horse': // صهيل خيل متموج
+          case 'horse':
             playTone('sawtooth', 520, 680, 310, 0.16, 0.11, 0);
             playTone('sawtooth', 620, 480, 260, 0.16, 0.11, 0.14);
             playTone('sawtooth', 540, 390, 210, 0.24, 0.10, 0.28);
             break;
-          case 'owl': // هو هو البومة الليلية
+          case 'owl':
             playTone('sine', 410, 390, 360, 0.22, 0.15, 0);
             playTone('sine', 420, 385, 330, 0.34, 0.15, 0.28);
             break;
-          case 'fox': // نباح ثعلب سريع مزدوج
+          case 'fox':
             playTone('triangle', 680, 880, 440, 0.14, 0.13, 0);
             playTone('triangle', 740, 920, 420, 0.16, 0.13, 0.18);
             break;
-          case 'bear': // هدير دب ثقيل
+          case 'bear':
             playTone('sawtooth', 95, 115, 45, 0.6, 0.20, 0);
             break;
         }
@@ -234,9 +234,27 @@
     }
 
     // ==========================================
-    // 3. المواضيع الـ 13 + الأسئلة الشخصية المخصصة لكل لاعب
+    // 3. الكاتيجوريات الـ 14 (7 مجانية + 7 VIP) حسب طلبك بالضبط
     // ==========================================
     const TOPICS = [
+      // --- الكاتيجوريات المجانية (7) ---
+      {
+        id: 'animals',
+        name: 'حيوانات',
+        vip: false,
+        words: ['فهد', 'بطريق', 'دلفين', 'صقر حر', 'كنغر', 'جمل', 'تمساح', 'ببغاء', 'أخطبوط', 'غزال الريم', 'نمر عربي', 'سلحفاة'],
+        innocentQuestions: [
+          'حجمه أكبر من الإنسان ولا أصغر؟',
+          'تقدر تربيه في بيتك لو معك تصريح ولا مستحيل؟',
+          'هل هو سريع جداً في حركته ولا بطيء؟',
+          'يعيش في البر والصحراء ولا قريب من الماء؟'
+        ],
+        rogueQuestions: [
+          'لو شفته قدامك فجأة، تهرب ولا تقرب تصور معه؟',
+          'هل صوته معروف ومميز عند الناس؟',
+          'تحسه أليف ولا مفترس؟'
+        ]
+      },
       {
         id: 'food',
         name: 'أكلات ومشروبات',
@@ -257,129 +275,10 @@
         ]
       },
       {
-        id: 'places',
-        name: 'أماكن ومدن',
-        vip: false,
-        words: ['العلا', 'بوليفارد وورلد', 'جدة التاريخية', 'أبها', 'الدرعية', 'دبي', 'لندن', 'طوكيو', 'مكة المكرمة', 'الخبر', 'الطائف', 'القاهرة'],
-        innocentQuestions: [
-          'تحتاج تذكرة طيران عشان تروح لها ولا تقدر تروح بالسيارة؟',
-          'جوّها بالصيف يبرد الخاطر ولا حر؟',
-          'تناسب طلعة شباب لحالهم ولا عوائل أكثر؟',
-          'أكثر شي يميزها: الطبيعة، البحر، ولا الفعاليات والأسواق؟'
-        ],
-        rogueQuestions: [
-          'قد زرتها من قبل ولا لسه في خطتك؟',
-          'كم يوم يكفيك فيها عشان تستانس؟',
-          'تحسها مزدحمة بالويكند ولا هادية؟'
-        ]
-      },
-      {
-        id: 'jobs',
-        name: 'مهن ووظائف',
-        vip: false,
-        words: ['طيار', 'طبيب جراح', 'مبرمج', 'محامي', 'رجل إطفاء', 'شيف مطعم', 'مهندس معماري', 'مصور فوتوغرافي', 'مذيع أخبار', 'حكم مباراة', 'صانع محتوى', 'صيدلي'],
-        innocentQuestions: [
-          'هل صاحب هالمهنة يلبس زي رسمي موحد في شغله؟',
-          'شغله يكون في مكتب مكيف ولا في الميدان والحركة؟',
-          'لو غلط غلطة بسيطة في شغله، تكون كارثة ولا تتصلح؟',
-          'تحتاج دراسة جامعية طويلة ولا موهبة وخبرة؟'
-        ],
-        rogueQuestions: [
-          'تتوقع راتبها عالي مقارنة بباقي الوظائف؟',
-          'لو عرضوا عليك تشتغلها سنة كاملة، توافق؟',
-          'هل شفت أحد يمارس هالمهنة هالأسبوع؟'
-        ]
-      },
-      {
-        id: 'animals',
-        name: 'حيوانات وطيور',
-        vip: false,
-        words: ['فهد', 'بطريق', 'دلفين', 'صقر حر', 'كنغر', 'جمل', 'تمساح', 'ببغاء', 'أخطبوط', 'غزال الريم', 'نمر عربي', 'سلحفاة'],
-        innocentQuestions: [
-          'حجمه أكبر من الإنسان ولا أصغر؟',
-          'تقدر تربيه في بيتك لو معك تصريح ولا مستحيل؟',
-          'هل هو سريع جداً في حركته ولا بطيء؟',
-          'يعيش في البر والصحراء ولا قريب من الماء؟'
-        ],
-        rogueQuestions: [
-          'لو شفته قدامك فجأة، تهرب ولا تقرب تصور معه؟',
-          'هل صوته معروف ومميز عند الناس؟',
-          'تحسه أليف ولا مفترس؟'
-        ]
-      },
-      {
-        id: 'sports',
-        name: 'رياضة وألعاب',
-        vip: false,
-        words: ['كرة القدم', 'البادل', 'البلوت', 'الشطرنج', 'كرة السلة', 'السباحة', 'فورمولا 1', 'التنس الأرضي', 'الملاكمة', 'البولينج', 'رمي السهام', 'سباق الهجن'],
-        innocentQuestions: [
-          'تعتمد على اللياقة والركض ولا على الذكاء والتركيز؟',
-          'تُلعب بشكل فردي واحد ضد واحد ولا فريق كامل؟',
-          'تحتاج ملعب كبير مجهز ولا تقدر تلعبها في أي مجلس؟',
-          'هل فيها احتكاك جسدي قوي بين اللاعبين؟'
-        ],
-        rogueQuestions: [
-          'متى آخر مرة لعبتها أو تابعتها؟',
-          'تحس إنك محترف فيها ولا مبتدئ؟',
-          'هل هي مشهورة عندنا بالسعودية أكثر من برا؟'
-        ]
-      },
-      {
-        id: 'tech',
-        name: 'تقنية وتطبيقات',
-        vip: true,
-        words: ['سناب شات', 'تيك توك', 'واتساب', 'آيفون 16 برو', 'بلايستيشن 5', 'تشات جي بي تي', 'يوتيوب', 'نتفليكس', 'سماعة إيربودز', 'خرائط قوقل', 'أبشر', 'تويتر إكس'],
-        innocentQuestions: [
-          'تفتحه أول ما تصحى من النوم ولا بس وقت الحاجة؟',
-          'تستخدمه للتسلية وتضييع الوقت ولا لإنجاز شغل مهم؟',
-          'يحتاج إنترنت قوي عشان يشتغل ولا يشتغل بدون نت؟',
-          'هل هو تطبيق مجاني في الجوال ولا جهاز ملموس تشتريه؟'
-        ],
-        rogueQuestions: [
-          'كم ساعة باليوم تقريباً تقضيها عليه؟',
-          'تقدر تستغني عنه أسبوع كامل؟',
-          'أهلك في البيت يستخدمونه زيك؟'
-        ]
-      },
-      {
-        id: 'cars',
-        name: 'سيارات ومركبات',
-        vip: true,
-        words: ['لاندكروزر', 'كامري', 'جي كلاس', 'تيسلا', 'بورش 911', 'هايلوكس', 'لكزس LX', 'موستانج', 'باترول', 'دباب بحري', 'هليكوبتر', 'قطار الحرمين'],
-        innocentQuestions: [
-          'حقت بر وتطعيس ولا حقت خطوط ومدن؟',
-          'سعرها فوق الـ 300 ألف ولا أقل؟',
-          'تشتغل بالبنزين العادي ولا كهرباء/وقود خاص؟',
-          'تعتبر رمز للفخامة والوجاهة ولا عملية واقتصادية؟'
-        ],
-        rogueQuestions: [
-          'لو عطوك إياها هدية اليوم، تستخدمها ولا تبيعها؟',
-          'تشوفها منتشرة في شوارعنا بكثرة؟',
-          'لونها المشهور عند الناس أبيض ولا أسود؟'
-        ]
-      },
-      {
-        id: 'movies',
-        name: 'أفلام ومسلسلات',
-        vip: true,
-        words: ['طاش ما طاش', 'باب الحارة', 'بريكينق باد', 'لا كاسا دي بابيل', 'هاري بوتر', 'إنسبشن', 'سكويد قيم', 'شباب البومب', 'صراع العروش', 'سبايدرمان', 'العاصوف', 'فاست آند فيوريوس'],
-        innocentQuestions: [
-          'عمل عربي خليجي/شامي ولا أجنبي مترجم؟',
-          'تصنيفه كوميدي يضحك ولا أكشن وإثارة؟',
-          'فيلم تخلصه بساعتين ولا مسلسل طويل أجزاء؟',
-          'ينفع تشوفه مع العائلة في الصالة ولا لحالك؟'
-        ],
-        rogueQuestions: [
-          'تحس نهايته كانت قوية ولا مخيبة للآمال؟',
-          'أغلب اللي في الجلسة شافوه برأيك؟',
-          'قد عدت مشاهدته أكثر من مرة؟'
-        ]
-      },
-      {
         id: 'clothes',
         name: 'ملابس وإكسسوارات',
-        vip: true,
-        words: ['شماغ', 'بشت ملكي', 'ساعة رولكس', 'نظارة شمسية', 'عقال', 'ثوب شتوي', 'حذاء رياضي', 'عطر عود', 'كبك', 'خاتم فضة', 'جاكيت جلد', 'شنطة سفر'],
+        vip: false,
+        words: ['شماغ', 'بشت ملكي', 'ساعة رولكس', 'نظارة شمسية', 'عقال', 'ثوب شتوي', 'حذاء رياضي', 'عطر عود', 'كبك', 'خاتم فضة', 'جاكيت جلد', 'شنطة يد'],
         innocentQuestions: [
           'تلبسه في المناسبات الرسمية والأعياد ولا يومياً؟',
           'ينلبس في الرأس والجزء العلوي ولا في اليد/القدم؟',
@@ -393,20 +292,175 @@
         ]
       },
       {
-        id: 'home',
-        name: 'أغراض البيت',
-        vip: true,
-        words: ['مكيف سبليت', 'ماكينة قهوة', 'مكنسة كهربائية', 'قلاية هوائية', 'مبخرة', 'تلفزيون سمارت', 'غسالة ملابس', 'ميكروويف', 'سجادة صلاة', 'مخدة طبية', 'ثلاجة', 'بروجكتر'],
+        id: 'cars',
+        name: 'سيارات',
+        vip: false,
+        words: ['لاندكروزر', 'كامري', 'جي كلاس', 'تيسلا', 'بورش 911', 'هايلوكس', 'لكزس LX', 'موستانج', 'باترول', 'كورولا', 'رينج روفر', 'تشارجر'],
         innocentQuestions: [
-          'مكانه الأساسي في المطبخ ولا في الصالة والمجلس؟',
-          'يشتغل بالكهرباء ويطلع صوت ولا صامت؟',
-          'تستخدمه بشكل يومي بدون استثناء ولا مرة بالأسبوع؟',
-          'حجمه ثقيل وصعب تنقله ولا خفيف؟'
+          'حقت بر وتطعيس ولا حقت خطوط ومدن؟',
+          'سعرها فوق الـ 300 ألف ولا أقل؟',
+          'تشتغل بالبنزين العادي ولا كهرباء/هايبرد؟',
+          'تعتبر رمز للفخامة والوجاهة ولا عملية واقتصادية؟'
         ],
         rogueQuestions: [
-          'لو تعطل فجأة في بيتكم، تتوهقون في نفس اليوم؟',
-          'موجود في كل غرفة ولا حبة وحدة في البيت تكفي؟',
-          'تنظيفه وصيانته سهلة ولا متعبة؟'
+          'لو عطوك إياها هدية اليوم، تستخدمها ولا تبيعها؟',
+          'تشوفها منتشرة في شوارعنا بكثرة؟',
+          'لونها المشهور عند الناس أبيض ولا أسود؟'
+        ]
+      },
+      {
+        id: 'apps',
+        name: 'تطبيقات',
+        vip: false,
+        words: ['سناب شات', 'تيك توك', 'واتساب', 'إنستقرام', 'يوتيوب', 'نتفليكس', 'خرائط قوقل', 'أبشر', 'تويتر إكس', 'تيليقرام', 'هنقرستيشن', 'سبوتيفاي'],
+        innocentQuestions: [
+          'تفتحه أول ما تصحى من النوم ولا بس وقت الحاجة؟',
+          'تستخدمه للتسلية وتضييع الوقت ولا لإنجاز شغل وطلبات؟',
+          'أغلب استخدامك له بالصوت والفيديو ولا كتابة وصور؟',
+          'تقدر تستخدمه بدون تسجيل حساب ولا لازم حساب؟'
+        ],
+        rogueQuestions: [
+          'كم ساعة باليوم تقريباً تقضيها عليه؟',
+          'تقدر تستغني عنه أسبوع كامل؟',
+          'أهلك في البيت يستخدمونه زيك؟'
+        ]
+      },
+      {
+        id: 'movies',
+        name: 'أفلام',
+        vip: false,
+        words: ['إنسبشن', 'إنترستيلر', 'هاري بوتر', 'سبايدرمان', 'فاست آند فيوريوس', 'الجوكر', 'ذا دارك نايت', 'أفاتار', 'تايتانيك', 'جون ويك', 'الأسد الملك', 'شاتر آيلاند'],
+        innocentQuestions: [
+          'فيلم أكشن ومطاردات ولا دراما وغموض؟',
+          'ينفع تشوفه مع العائلة في الصالة ولا لحالك؟',
+          'له أجزاء كثيرة ولا فيلم واحد مستقل؟',
+          'قصته خيالية وفانتازيا ولا قريبة من الواقع؟'
+        ],
+        rogueQuestions: [
+          'تحس نهايته كانت أسطورية ولا متوقعة؟',
+          'أغلب اللي في الجلسة شافوه برأيك؟',
+          'قد عدت مشاهدته أكثر من مرة؟'
+        ]
+      },
+      {
+        id: 'makeup',
+        name: 'ميكاب ومكياج',
+        vip: false,
+        words: ['مسكرة', 'كحل', 'أحمر شفاه (روج)', 'فاونديشن', 'بلاشر (أحمر خدود)', 'آيلاينر', 'كونسيلر', 'هايلايتر', 'بودرة وجه', 'محدد شفايف', 'برايمر', 'مزيل مكياج'],
+        innocentQuestions: [
+          'ينحط على العيون والحواجب ولا على البشرة والشفايف؟',
+          'قوامه سائل وكريمي ولا بودرة جافة؟',
+          'يُستخدم في بداية المكياج للتأسيس ولا في النهاية كـ لمسة أخيرة؟',
+          'تحتاجين معه فرشة أو إسفنجة ولا ينحط مباشرة؟'
+        ],
+        rogueQuestions: [
+          'هل هو أساسي في كل طلعة ولا بس للمناسبات؟',
+          'تتوقعين سعره غالي بالعادة ولا في متناول الجميع؟',
+          'أغلب البنات ما يستغنون عنه في شنطتهم؟'
+        ]
+      },
+
+      // --- الكاتيجوريات الـ VIP (7) ---
+      {
+        id: 'roshn',
+        name: 'دوري روشن',
+        vip: true,
+        words: ['الهلال', 'النصر', 'الاتحاد', 'الأهلي', 'الشباب', 'كريستيانو رونالدو', 'سالم الدوسري', 'كريم بنزيما', 'نيمار', 'ميتروفيتش', 'رياض محرز', 'ملعب المملكة أرينا'],
+        innocentQuestions: [
+          'اللي في السالفة نادي سعودي ولا لاعب نجم؟',
+          'مرتبط بأندية الرياض ولا أندية جدة؟',
+          'بطولاته المحلية والقارية هي الأكثر ولا لسه ينافس؟',
+          'تأثيره هجومي وتسجيل أهداف ولا صناعة لعب وقيادة؟'
+        ],
+        rogueQuestions: [
+          'تحس إن له شعبية جارفة عند أغلب اللي في المجلس؟',
+          'آخر مباراة له كانت قوية ولا مخيبة؟',
+          'هل هو حديث السوشيال ميديا هذا الموسم؟'
+        ]
+      },
+      {
+        id: 'world_football',
+        name: 'كرة عالمية',
+        vip: true,
+        words: ['ريال مدريد', 'برشلونة', 'مانشستر سيتي', 'ليفربول', 'ليونيل ميسي', 'كيليان مبابي', 'إيرلينغ هالاند', 'جود بيلينغهام', 'دوري أبطال أوروبا', 'كأس العالم', 'فينيسيوس جونيور', 'محمد صلاح'],
+        innocentQuestions: [
+          'الكلام عن نادي أوروبي ولا لاعب نجم ولا بطولة؟',
+          'مرتبط بالدوري الإسباني ولا الإنجليزي؟',
+          'حقق الكرة الذهبية أو الأبطال أكثر من مرة؟',
+          'تقدر تشوفه يلعب هالموسم في قمة مستواه؟'
+        ],
+        rogueQuestions: [
+          'لو خيروك تحضر له نهائي في الملعب، تروح؟',
+          'أغلب الشباب هنا يتابعونه باستمرار؟',
+          'تحسه في القمة حالياً ولا مستواه نزل شوي؟'
+        ]
+      },
+      {
+        id: 'arab_youtubers',
+        name: 'اليوتيوبر العرب',
+        vip: true,
+        words: ['أبو فلة', 'بندريتا', 'شونق بونق', 'عادل (اوبلز)', 'سحس', 'دربحة', 'مساعد الفوزان', 'طربون', 'ماهركو', 'فواز (فالكونز)', 'خالد كويت (بيكس)', 'عبدالله الأوجي'],
+        innocentQuestions: [
+          'محتواه ألعاب وقيمنق وتحديات حماسية ولا فلوقات وتجارب أكل وسفر؟',
+          'هل هو من نجوم كلان باور أو فالكونز أو بيكس ولا صانع محتوى مستقل؟',
+          'أسلوبه يعتمد على الكوميديا وردات الفعل ولا الهدوء والاحتراف؟',
+          'مشهور ببثوثه المباشرة الطويلة ولا مقاطع اليوتيوب الممنتجة؟'
+        ],
+        rogueQuestions: [
+          'كم مقطع له شفته هالشهر تقريباً؟',
+          'تتابعه من زمان أيام البدايات ولا عرفته قريب؟',
+          'تحس مقاطعه تناسب جمعة الشباب؟'
+        ]
+      },
+      {
+        id: 'wrestling',
+        name: 'مصارعة',
+        vip: true,
+        words: ['جون سينا', 'أندرتيكر', 'رومان رينز', 'ذا روك', 'بروك ليسنر', 'راندي أورتن', 'سي إم بانك', 'كودي رودز', 'راسلمينيا', 'رويال رامبل', 'سيث رولينز', 'ستون كولد'],
+        innocentQuestions: [
+          'مصارع أسطوري معتزل/نادر الظهور ولا نجم حالي يتصدر العروض؟',
+          'حركته القاضية مشهورة جداً ويعرفها حتى اللي ما يتابع مصارعة؟',
+          'بنيته الجسدية ضخمة جداً ومرعبة ولا رشيق وسريع؟',
+          'شخصيته بالعادة محبوب الجماهير ولا مكروه وشرير؟'
+        ],
+        rogueQuestions: [
+          'كنت تتابعه وأنت صغير بحماس؟',
+          'دخوله للحلبة وموسيقاه من أشهر الدخلات؟',
+          'تتوقع يفوز لو دخل نزال اليوم؟'
+        ]
+      },
+      {
+        id: 'foreign_series',
+        name: 'مسلسلات أجنبية',
+        vip: true,
+        words: ['بريكينق باد', 'صراع العروش', 'لا كاسا دي بابيل', 'سكويد قيم', 'سترينجر ثينقز', 'ذا ووكينق ديد', 'بيكي بلايندرز', 'فايكنقز', 'بريزون بريك', 'فريندز', 'دارك', 'ذا بويز'],
+        innocentQuestions: [
+          'مسلسل أكشن وعصابات وتخطيط ولا خيال علمي ورعب؟',
+          'عدد مواسمه طويل (5 مواسم وفوق) ولا قصير ومكثف؟',
+          'لغته الأصلية إنجليزية ولا إسباني/كوري/ألماني؟',
+          'ينفع تشوفه في الصالة مع الأهل ولا لازم لحالك؟'
+        ],
+        rogueQuestions: [
+          'تحس نهايته كانت أسطورية ولا خربوها؟',
+          'أغلب اللي في الجلسة تابعوه برأيك؟',
+          'قد عدت حلقات منه من كثر ما أعجبك؟'
+        ]
+      },
+      {
+        id: 'arab_series',
+        name: 'مسلسلات عربية',
+        vip: true,
+        words: ['طاش ما طاش', 'باب الحارة', 'شباب البومب', 'العاصوف', 'الهيبة', 'سكة سفر', 'خارج السيطرة', 'رشاش', 'الزير سالم', 'جميل وهناء', 'مرايا', 'واي فاي'],
+        innocentQuestions: [
+          'عمل خليجي وسعودي ولا شامي وسوري/لبناني؟',
+          'تصنيفه كوميدي وخفيف للضحك ولا أكشن وجريمة وتاريخ؟',
+          'حلقاته متصلة بقصة وحدة ولا كل حلقة سالفة لحالها؟',
+          'ارتبط عرضه بموسم رمضان بشكل أساسي؟'
+        ],
+        rogueQuestions: [
+          'تحس أجزاءه الأولى هي الأفضل ولا كل أجزاءه حلوة؟',
+          'أغلب العائلة في البيت يحبون يتابعونه؟',
+          'له لزمات ومشاهد مشهورة في السوشيال ميديا؟'
         ]
       },
       {
@@ -425,79 +479,49 @@
           'هل يتكرر كل ليلة طول الشهر؟',
           'أكثر شي يذكرك بطفولتك؟'
         ]
-      },
-      {
-        id: 'history',
-        name: 'شخصيات وتاريخ',
-        vip: true,
-        words: ['المتنبي', 'ابن بطوطة', 'صلاح الدين الأيوبي', 'عنترة بن شداد', 'ابن سينا', 'طارق بن زياد', 'الخوارزمي', 'عمر المختار', 'حاتم الطائي', 'الزير سالم', 'عباس بن فرناس', 'البخاري'],
-        innocentQuestions: [
-          'اشتهر بالشعر والأدب والكرم ولا بالفتوحات والمعارك؟',
-          'كان عالم ومكتشف في العلوم ولا فارس وقائد؟',
-          'له قصة شهيرة في السفر والترحال أو الطيران؟',
-          'يُضرب فيه المثل عند العرب إلى يومنا هذا؟'
-        ],
-        rogueQuestions: [
-          'درست عنه في المدرسة وأنت صغير؟',
-          'تحس قصته تصلح فيلم عالمي؟',
-          'اسمه معروف عند الصغير والكبير؟'
-        ]
-      },
-      {
-        id: 'random',
-        name: 'تحدي المحترفين (منوع)',
-        vip: true,
-        words: ['كبسولة فضاء', 'بصمة الإصبع', 'السراب', 'الصدى', 'الثقب الأسود', 'الحاسة السادسة', 'الكسوف', 'الذاكرة', 'الظل', 'البوصلة', 'الأحلام', 'الجاذبية'],
-        innocentQuestions: [
-          'شي ملموس تقدر تمسكه بيدك ولا ظاهرة غير ملموسة؟',
-          'موجود حولنا في حياتنا اليومية ولا في الفضاء والطبيعة؟',
-          'تقدر تشوفه بعينك المجردة ولا تحس بأثره بس؟',
-          'يتغير شكله أو وجوده حسب الوقت والضوء؟'
-        ],
-        rogueQuestions: [
-          'كيف تشرحه لطفل صغير بكلمتين؟',
-          'تحسه شي غامض ولا واضح؟',
-          'مرتبط بالإنسان نفسه ولا بالكون؟'
-        ]
       }
     ];
 
     // ==========================================
-    // 4. نظام بطاقات القوى الخاصة الـ 7 (توزيع ذكي حسب الدور)
+    // 4. نظام بطاقات القوى الخاصة (مُحدّث بالكامل حسب شروطك)
     // ==========================================
     const POWER_CARDS = [
       {
         id: 'yes_no',
         title: 'نعم أو لا فقط',
-        badge: 'إلزام إجابة',
-        roleScope: 'all', // للجميع
+        badge: 'فقط في دور سؤالك',
+        roleScope: 'all',
+        minPlayers: 3,
         color: 'from-rose-600 to-red-900',
-        desc: 'اختر لاعباً قبل سؤاله؛ يُجبر على الإجابة بـ "نعم" أو "لا" فقط بدون أي شرح!',
-        needsTarget: true
+        desc: 'تتفعّل فقط عندما يكون دورك كـ (سائل)؛ تُجبر اللاعب المسؤول حالياً على الإجابة بـ "نعم" أو "لا" فقط!',
+        needsTarget: false
       },
       {
         id: 'redirect_q',
         title: 'تحويل السؤال',
-        badge: 'درع التهرب',
-        roleScope: 'all', // للجميع
+        badge: 'فقط عند سؤالك',
+        roleScope: 'all',
+        minPlayers: 3,
         color: 'from-amber-500 to-orange-800',
-        desc: 'إذا وجه لك أحد سؤالاً صعباً، فعّلها واختر لاعباً آخر ليجاوب بدالك فوراً!',
+        desc: 'تتفعّل فقط عندما يوجّه لك السؤال حالياً؛ اختر لاعباً آخر ليجاوب بدالك فوراً!',
         needsTarget: true
       },
       {
         id: 'immunity',
         title: 'حصانة البراءة',
-        badge: 'حماية من التصويت',
-        roleScope: 'all', // للجميع
+        badge: 'حصرية للأبرياء',
+        roleScope: 'innocent_only', // للي جوا السالفة فقط
+        minPlayers: 3,
         color: 'from-emerald-500 to-teal-900',
-        desc: 'تحميك من الطرد بالتصويت في هذه الجولة؛ تنكشف حصانتك لحظة إعلان النتائج!',
+        desc: 'تحميك بالكامل؛ يظهر اسمك في شاشة التصويت بشكل شفاف ومقفل ولا يستطيع أحد التصويت عليك!',
         needsTarget: false
       },
       {
         id: 'double_vote',
         title: 'الصوت المزدوج (x2)',
         badge: 'تأثير حاسم',
-        roleScope: 'all', // للجميع
+        roleScope: 'all',
+        minPlayers: 3,
         color: 'from-purple-600 to-indigo-950',
         desc: 'صوتك في مرحلة التصويت يُحتسب بصوتين بدل صوت واحد ويقلب النتيجة!',
         needsTarget: false
@@ -506,25 +530,48 @@
         id: 'half_truth',
         title: 'نصف الحقيقة',
         badge: 'تحقيق سري للأبرياء',
-        roleScope: 'innocent_only', // للأبرياء فقط (لا تطلع للشارد ولا للمشتّت)
+        roleScope: 'innocent_only',
+        minPlayers: 3,
         color: 'from-sky-500 to-blue-900',
         desc: 'اختر لاعباً سرّاً؛ يظهر لك وحدك إن كان "بريء 100%" أو "مشتبه به (شارد/مشتّت)".',
         needsTarget: true
       },
       {
-        id: 'silence_30',
-        title: 'الصمت الإجباري (30 ث)',
-        badge: 'كتم إجباري',
-        roleScope: 'all', // للجميع
-        color: 'from-slate-600 to-zinc-900',
-        desc: 'اختر لاعباً لمنعه من الكلام 30 ثانية بعدّ تنازلي حي (يقفل مايكه إجبارياً في الأونلاين أو ينبهه في المجلس).',
+        id: 'freeze_voter',
+        title: 'تجميد المشتبه به',
+        badge: '4 لاعبين فأكثر',
+        roleScope: 'all',
+        minPlayers: 4, // ما تجي إلا لو 4 أشخاص أو أكثر
+        color: 'from-cyan-600 to-slate-900',
+        desc: 'اختر لاعباً لحرمانه وتجميد حقه في التصويت خلال هذه الجولة بالكامل!',
         needsTarget: true
+      },
+      {
+        id: 'public_showdown',
+        title: 'مواجهة علنية',
+        badge: 'حصرية للأبرياء',
+        roleScope: 'innocent_only',
+        minPlayers: 3,
+        color: 'from-orange-600 to-red-950',
+        desc: 'اختر لاعبين اثنين؛ يُجبر كل منهما على الإجابة بجملة واحدة قصيرة قبل التصويت لكشف التناقض!',
+        needsTarget: 'double'
+      },
+      {
+        id: 'eliminate_one_rogue',
+        title: 'استبعاد خيار خاطئ',
+        badge: 'حصرية للشارد',
+        roleScope: 'rogue_only',
+        minPlayers: 3,
+        color: 'from-pink-600 to-rose-950',
+        desc: 'تستبعد لك خياراً واحداً خاطئاً من قائمة التخمين النهائية وتُقفله حتى تقترب من الكلمة السرية!',
+        needsTarget: false
       },
       {
         id: 'reveal_letter_rogue',
         title: 'كشف حرف من السالفة',
         badge: 'حصرية للشارد',
-        roleScope: 'rogue_only', // للشارد فقط
+        roleScope: 'rogue_only',
+        minPlayers: 3,
         color: 'from-fuchsia-600 to-purple-950',
         desc: 'تكشف لك حرفاً حقيقياً من الكلمة السرية، وتظهر لك في التخمين النهائي مع 3 خيارات على الأقل بنفس الحرف!',
         needsTarget: false
@@ -542,19 +589,19 @@
       myName: localStorage.getItem('shard_name') || '',
       myAvatar: localStorage.getItem('shard_avatar') || 'lion',
       isVip: localStorage.getItem('shard_vip') === 'true',
-      selectedMode: 'majlis', // 'majlis' | 'online'
+      selectedMode: 'majlis',
       roomCodeInput: '',
       vipCodeInput: '',
       currentRoomCode: null,
       roomData: null,
       wasMemberInRoom: false,
       alertBanner: '',
-      alertType: 'warn', // 'success' | 'warn' | 'error'
+      alertType: 'warn',
       showSecretCard: false,
       myPersonalQuestionIdx: 0,
       showSecretChat: false,
       secretChatInput: '',
-      cardTargetModal: null,
+      cardTargetModal: null, // { cardId, selectedIds: [] }
       halfTruthResult: null,
       showVipModal: false,
       showHostModal: false,
@@ -824,13 +871,6 @@
       updateConnectedAudioCount();
     }
 
-    function getMySilenceSecondsLeft() {
-      const silence = state.roomData?.round?.cardEffects?.silence;
-      if (!silence || silence.targetId !== state.myId) return 0;
-      const left = Math.ceil((silence.until - Date.now()) / 1000);
-      return left > 0 ? left : 0;
-    }
-
     async function toggleMic(forceMute = false) {
       if (state.roomData?.mode !== 'online') return;
       unlockAllRemoteAudios();
@@ -849,11 +889,6 @@
         }
         render();
         return;
-      }
-
-      const silenceLeft = getMySilenceSecondsLeft();
-      if (silenceLeft > 0) {
-        return setAlert(`🤫 مايكك مقفول إجبارياً لمدة ${silenceLeft} ثانية بسبب بطاقة الصمت!`, 'error');
       }
 
       try {
@@ -957,8 +992,9 @@
         locked: false,
         status: 'lobby',
         settings: {
-          topicId: 'food',
+          topicId: 'animals',
           enableDecoy: true,
+          cardCount: 1,
           discussionSeconds: 150
         },
         players: {
@@ -1077,13 +1113,6 @@
           }
         }
 
-        const activeSilence = data.round?.cardEffects?.silence;
-        if (activeSilence && activeSilence.targetId === state.myId && Date.now() < activeSilence.until) {
-          if (state.micEnabled) {
-            toggleMic(true);
-          }
-        }
-
         if (state.roomData?.round?.roundId !== data.round?.roundId) {
           state.showSecretCard = false;
           state.myPersonalQuestionIdx = 0;
@@ -1177,7 +1206,6 @@
       state.showHostModal = false;
     }
 
-    // إيقاف الوقت مؤقتاً أو استئنافه من الهوست
     async function togglePauseRound() {
       if (!isHost() || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
       const round = state.roomData.round;
@@ -1199,7 +1227,6 @@
       }
     }
 
-    // تمديد الوقت +30 ثانية من الهوست
     async function extendRoundTime(extraSeconds = 30) {
       if (!isHost() || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
       const round = state.roomData.round;
@@ -1213,17 +1240,40 @@
       setAlert(`⏱️ تم تمديد وقت النقاش +${extraSeconds} ثانية!`, 'success');
     }
 
-    // تمرير دور السؤال (فلان يسأل فلان)
+    // حساب السائل والمسؤول الحاليين في دور السؤال
+    function getCurrentTurnInfo(round, playersMap) {
+      const order = (round?.turnOrder || []).filter(pid => playersMap?.[pid]);
+      const tIdx = round?.turnIndex || 0;
+      if (order.length < 2) return { askerId: null, targetId: null, askerPlayer: null, targetPlayer: null, tIdx };
+      const askerId = order[tIdx % order.length];
+      const targetId = order[(tIdx + 1) % order.length];
+      return {
+        askerId,
+        targetId,
+        askerPlayer: playersMap[askerId] || null,
+        targetPlayer: playersMap[targetId] || null,
+        tIdx
+      };
+    }
+
     async function advanceQuestionTurn() {
       if (!state.currentRoomCode || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
       const round = state.roomData.round;
-      const order = round.turnOrder || [];
-      if (order.length < 2) return;
-      const currentIdx = round.turnIndex || 0;
-      const askerId = order[currentIdx % order.length];
+      const { askerId, tIdx } = getCurrentTurnInfo(round, state.roomData.players);
+      if (!askerId) return;
       if (state.myId !== askerId && !isHost()) return;
 
-      await db.ref(`rooms/${state.currentRoomCode}/round/turnIndex`).set(currentIdx + 1);
+      await db.ref(`rooms/${state.currentRoomCode}/round/turnIndex`).set(tIdx + 1);
+    }
+
+    // استخراج بطاقات القوى الخاصة من الجولة (يدعم 1 أو 2)
+    function getRoundPowerCardsMap(round) {
+      if (!round) return {};
+      if (round.powerCards && typeof round.powerCards === 'object') return round.powerCards;
+      if (round.powerCard && round.powerCard.holderId) {
+        return { [round.powerCard.holderId]: round.powerCard };
+      }
+      return {};
     }
 
     async function startRound() {
@@ -1233,7 +1283,7 @@
         return setAlert('⚠️ تحتاج 3 لاعبين على الأقل لبدء الجولة!', 'warn');
       }
 
-      const topicId = state.roomData.settings?.topicId || 'food';
+      const topicId = state.roomData.settings?.topicId || 'animals';
       const topic = TOPICS.find(t => t.id === topicId) || TOPICS[0];
 
       const shuffledWords = [...topic.words].sort(() => Math.random() - 0.5);
@@ -1244,49 +1294,82 @@
       const enableDecoy = state.roomData.settings?.enableDecoy && playersList.length >= 4;
       const decoyId = enableDecoy ? shuffledPlayers[1].id : null;
 
-      // ترتيب عشوائي لدور الأسئلة بين جميع اللاعبين
       const turnOrder = [...playersList].sort(() => Math.random() - 0.5).map(p => p.id);
 
-      // اختيار لاعب واحد عشوائياً ثم اختيار بطاقة تناسب دوره 100%
-      const cardHolderPlayer = shuffledPlayers[Math.floor(Math.random() * shuffledPlayers.length)];
-      const holderIsRogue = (cardHolderPlayer.id === rogueId);
-      const holderIsDecoy = Boolean(decoyId && cardHolderPlayer.id === decoyId);
+      // تحديد عدد البطاقات في الجولة (2 مسموح فقط إذا كان العدد 4 لاعبين أو أكثر)
+      const requestedCards = state.roomData.settings?.cardCount || 1;
+      const actualCardCount = (playersList.length >= 4 && requestedCards === 2) ? 2 : 1;
 
-      const eligibleCards = POWER_CARDS.filter(c => {
-        if (c.roleScope === 'rogue_only') return holderIsRogue;
-        if (c.roleScope === 'innocent_only') return (!holderIsRogue && !holderIsDecoy);
-        return true;
-      });
-      const chosenCard = eligibleCards[Math.floor(Math.random() * eligibleCards.length)];
+      const cardHolders = [...shuffledPlayers].sort(() => Math.random() - 0.5).slice(0, actualCardCount);
+      const powerCards = {};
+      const usedCardIds = [];
 
-      // تجهيز الحرف المكشوف وقائمة الخيارات الـ 8 (بحيث تحتوي على 3 كلمات على الأقل بنفس الحرف إذا كانت بطاقة كشف الحرف)
       let revealedLetter = '';
-      let guessOptions = [];
+      let eliminatedWord = '';
 
-      if (chosenCard.id === 'reveal_letter_rogue') {
-        const cleanChars = secretWord.replace(/\s+/g, '').split('');
-        // نبحث عن حرف في الكلمة السرية موجود في أكبر عدد من كلمات نفس الموضوع
-        let bestChar = cleanChars[0];
-        let bestMatches = [];
-        for (const ch of cleanChars) {
-          const matches = topic.words.filter(w => w !== secretWord && w.includes(ch));
-          if (matches.length > bestMatches.length) {
-            bestMatches = matches;
-            bestChar = ch;
+      for (const holder of cardHolders) {
+        const holderIsRogue = (holder.id === rogueId);
+        const holderIsDecoy = Boolean(decoyId && holder.id === decoyId);
+
+        const eligibleCards = POWER_CARDS.filter(c => {
+          if (usedCardIds.includes(c.id)) return false;
+          if (playersList.length < (c.minPlayers || 3)) return false;
+          if (c.roleScope === 'rogue_only') return holderIsRogue;
+          if (c.roleScope === 'innocent_only') return (!holderIsRogue && !holderIsDecoy);
+          return true;
+        });
+
+        const chosenCard = eligibleCards[Math.floor(Math.random() * eligibleCards.length)];
+        if (!chosenCard) continue;
+        usedCardIds.push(chosenCard.id);
+
+        let cardRevealedLetter = '';
+        if (chosenCard.id === 'reveal_letter_rogue') {
+          const cleanChars = secretWord.replace(/\s+/g, '').split('');
+          let bestChar = cleanChars[0];
+          let bestMatches = [];
+          for (const ch of cleanChars) {
+            const matches = topic.words.filter(w => w !== secretWord && w.includes(ch));
+            if (matches.length > bestMatches.length) {
+              bestMatches = matches;
+              bestChar = ch;
+            }
           }
+          cardRevealedLetter = bestChar;
+          revealedLetter = bestChar;
         }
-        revealedLetter = bestChar;
 
-        const sameLetterWords = bestMatches.sort(() => Math.random() - 0.5).slice(0, 3);
+        powerCards[holder.id] = {
+          holderId: holder.id,
+          cardId: chosenCard.id,
+          used: false,
+          revealedLetter: cardRevealedLetter
+        };
+      }
+
+      // تجهيز خيارات التخمين الـ 8
+      let guessOptions = [];
+      if (revealedLetter) {
+        const sameLetterWords = topic.words
+          .filter(w => w !== secretWord && w.includes(revealedLetter))
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
         const otherWords = topic.words
           .filter(w => w !== secretWord && !sameLetterWords.includes(w))
           .sort(() => Math.random() - 0.5);
-
         guessOptions = [secretWord, ...sameLetterWords, ...otherWords]
           .slice(0, 8)
           .sort(() => Math.random() - 0.5);
       } else {
         guessOptions = shuffledWords.slice(0, 8).sort(() => Math.random() - 0.5);
+      }
+
+      // إذا كان مع الشارد بطاقة استبعاد خيار واحد خاطئ
+      if (usedCardIds.includes('eliminate_one_rogue')) {
+        const wrongChoices = guessOptions.filter(w => w !== secretWord);
+        if (wrongChoices.length > 0) {
+          eliminatedWord = wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
+        }
       }
 
       const discussionSeconds = state.roomData.settings?.discussionSeconds || 150;
@@ -1298,6 +1381,7 @@
         topicName: topic.name,
         secretWord,
         guessOptions,
+        eliminatedWord,
         rogueId,
         decoyId,
         turnOrder,
@@ -1308,12 +1392,7 @@
         votes: {},
         rogueGuess: null,
         secretChat: {},
-        powerCard: {
-          holderId: cardHolderPlayer.id,
-          cardId: chosenCard.id,
-          used: false,
-          revealedLetter
-        },
+        powerCards,
         cardEffects: {}
       };
 
@@ -1336,6 +1415,22 @@
     async function submitVote(targetId) {
       if (!state.currentRoomCode || state.roomData?.status !== 'voting') return;
       if (targetId === state.myId) return;
+
+      const round = state.roomData.round;
+      // التحقق من تجميد صوت اللاعب
+      if (round.cardEffects?.frozenVoter?.targetId === state.myId) {
+        return setAlert('🧊 صوتك مجمّد في هذه الجولة ولا يمكنك التصويت!', 'error');
+      }
+
+      // التحقق من حصانة البراءة للهدف
+      const cardsMap = getRoundPowerCardsMap(round);
+      const isTargetImmune = Object.values(cardsMap).some(
+        c => c.used && c.cardId === 'immunity' && c.holderId === targetId
+      );
+      if (isTargetImmune) {
+        return setAlert('🛡️ هذا اللاعب محصّن ببراءة مؤكدة ولا يمكن التصويت عليه!', 'warn');
+      }
+
       await db.ref(`rooms/${state.currentRoomCode}/round/votes/${state.myId}`).set(targetId);
     }
 
@@ -1346,15 +1441,25 @@
       const round = state.roomData.round;
       const players = Object.values(state.roomData.players || {});
       const votes = round.votes || {};
-      const powerCard = round.powerCard || {};
-      const immunityActive = powerCard.used && powerCard.cardId === 'immunity';
-      const doubleVoteActive = powerCard.used && powerCard.cardId === 'double_vote';
+      const cardsMap = getRoundPowerCardsMap(round);
+
+      const immuneIds = Object.values(cardsMap)
+        .filter(c => c.used && c.cardId === 'immunity')
+        .map(c => c.holderId);
+
+      const doubleVoterIds = Object.values(cardsMap)
+        .filter(c => c.used && c.cardId === 'double_vote')
+        .map(c => c.holderId);
+
+      const frozenVoterId = round.cardEffects?.frozenVoter?.targetId || null;
 
       const tally = {};
       players.forEach(p => { tally[p.id] = 0; });
+
       Object.entries(votes).forEach(([voterId, targetId]) => {
-        if (immunityActive && targetId === powerCard.holderId) return;
-        const weight = (doubleVoteActive && voterId === powerCard.holderId) ? 2 : 1;
+        if (frozenVoterId && voterId === frozenVoterId) return;
+        if (immuneIds.includes(targetId)) return;
+        const weight = doubleVoterIds.includes(voterId) ? 2 : 1;
         tally[targetId] = (tally[targetId] || 0) + weight;
       });
 
@@ -1383,6 +1488,7 @@
       const round = state.roomData.round;
       if (state.myId !== round.rogueId) return;
       if (state.roomData.status !== 'rogue_guess') return;
+      if (round.eliminatedWord && word === round.eliminatedWord) return;
 
       await calculateAndShowResults(word);
     }
@@ -1422,49 +1528,93 @@
     }
 
     // ==========================================
-    // 9. تفعيل بطاقات القوى الخاصة
+    // 9. تفعيل بطاقات القوى الخاصة (مع التحقق الصارم من الدور)
     // ==========================================
-    async function activatePowerCard(targetId = null) {
-      if (!state.currentRoomCode || !state.roomData?.round?.powerCard) return;
+    function toggleDoubleModalTarget(pid) {
+      if (!state.cardTargetModal) return;
+      const list = state.cardTargetModal.selectedIds || [];
+      if (list.includes(pid)) {
+        state.cardTargetModal.selectedIds = list.filter(id => id !== pid);
+      } else if (list.length < 2) {
+        state.cardTargetModal.selectedIds = [...list, pid];
+      }
+      render();
+    }
+
+    async function activatePowerCard(targetPayload = null) {
+      if (!state.currentRoomCode || !state.roomData?.round) return;
       const round = state.roomData.round;
-      const pc = round.powerCard;
-      if (pc.holderId !== state.myId || pc.used) return;
+      const cardsMap = getRoundPowerCardsMap(round);
+      const pc = cardsMap[state.myId];
+      if (!pc || pc.used) return;
 
       const card = POWER_CARDS.find(c => c.id === pc.cardId);
       if (!card) return;
 
-      if (card.needsTarget && !targetId) {
-        state.cardTargetModal = { cardId: card.id };
+      const turnInfo = getCurrentTurnInfo(round, state.roomData.players);
+
+      // التحقق من شرط الدور لبطاقة «نعم أو لا فقط» (فقط للسائل الحالي)
+      if (card.id === 'yes_no') {
+        if (turnInfo.askerId !== state.myId) {
+          return setAlert('⏳ لا يمكنك تفعيل «نعم أو لا فقط» الآن! انتظر حتى يأتي دورك كـ (سائل).', 'warn');
+        }
+        if (!turnInfo.targetId) return;
+        targetPayload = turnInfo.targetId;
+      }
+
+      // التحقق من شرط الدور لبطاقة «تحويل السؤال» (فقط للمسؤول الحالي)
+      if (card.id === 'redirect_q') {
+        if (turnInfo.targetId !== state.myId) {
+          return setAlert('⏳ لا يمكنك تفعيل «تحويل السؤال» إلا عندما يوجّه لك السؤال حالياً!', 'warn');
+        }
+      }
+
+      // فتح نافذة اختيار لاعب واحد
+      if (card.needsTarget === true && !targetPayload) {
+        state.cardTargetModal = { cardId: card.id, selectedIds: [] };
         render();
         return;
       }
 
+      // فتح نافذة اختيار لاعبين اثنين للمواجهة العلنية
+      if (card.needsTarget === 'double' && (!Array.isArray(targetPayload) || targetPayload.length !== 2)) {
+        state.cardTargetModal = { cardId: card.id, selectedIds: [] };
+        render();
+        return;
+      }
+
+      const basePath = round.powerCards ? `round/powerCards/${state.myId}` : 'round/powerCard';
       const updates = {
-        'round/powerCard/used': true,
-        'round/powerCard/targetId': targetId || null
+        [`${basePath}/used`]: true,
+        [`${basePath}/targetId`]: targetPayload || null
       };
 
       if (card.id === 'yes_no') {
         updates['round/cardEffects/yesNo'] = {
-          targetId,
+          targetId: targetPayload,
           byName: state.myName,
           until: Date.now() + 45000
         };
       } else if (card.id === 'redirect_q') {
         updates['round/cardEffects/redirect'] = {
           fromName: state.myName,
-          targetId,
+          targetId: targetPayload,
           until: Date.now() + 30000
         };
-      } else if (card.id === 'silence_30') {
-        updates['round/cardEffects/silence'] = {
-          targetId,
-          byName: state.myName,
-          until: Date.now() + 30000
+      } else if (card.id === 'freeze_voter') {
+        updates['round/cardEffects/frozenVoter'] = {
+          targetId: targetPayload,
+          byName: state.myName
+        };
+      } else if (card.id === 'public_showdown') {
+        updates['round/cardEffects/showdown'] = {
+          player1Id: targetPayload[0],
+          player2Id: targetPayload[1],
+          byName: state.myName
         };
       } else if (card.id === 'half_truth') {
-        const isSuspicious = (targetId === round.rogueId || (round.decoyId && targetId === round.decoyId));
-        const targetPlayer = state.roomData.players?.[targetId];
+        const isSuspicious = (targetPayload === round.rogueId || (round.decoyId && targetPayload === round.decoyId));
+        const targetPlayer = state.roomData.players?.[targetPayload];
         state.halfTruthResult = {
           targetName: targetPlayer?.name || 'اللاعب',
           isSuspicious
@@ -1498,7 +1648,7 @@
     }
 
     // ==========================================
-    // 11. حلقة المؤقت التلقائية + تحديث العد التنازلي للصمت الإجباري
+    // 11. حلقة المؤقت التلقائية
     // ==========================================
     function setupTimerLoop() {
       if (state.tickInterval) return;
@@ -1510,20 +1660,6 @@
         const now = Date.now();
         const phaseKey = `${round.roundId}_${data.status}`;
 
-        // تحديث عدادات الصمت الإجباري الحية في الشاشة
-        const silence = round.cardEffects?.silence;
-        if (silence) {
-          const sLeft = Math.max(0, Math.ceil((silence.until - now) / 1000));
-          const bannerCountdown = document.getElementById('silence-banner-countdown');
-          const micCountdown = document.getElementById('mic-silence-countdown');
-          if (bannerCountdown) bannerCountdown.textContent = sLeft + ' ثانية';
-          if (micCountdown) micCountdown.textContent = sLeft + ' ث';
-          if (sLeft === 0 && !state._silenceClearedFor) {
-            state._silenceClearedFor = silence.until;
-            render();
-          }
-        }
-
         if (data.status === 'playing' && round.endsAt && !round.isPaused) {
           if (now >= round.endsAt && isHost() && state.lastPhaseKey !== phaseKey) {
             state.lastPhaseKey = phaseKey;
@@ -1531,9 +1667,11 @@
           }
         } else if (data.status === 'voting') {
           const playersCount = Object.keys(data.players || {}).length;
+          const frozenId = round.cardEffects?.frozenVoter?.targetId;
+          const eligibleVotersCount = frozenId && data.players?.[frozenId] ? playersCount - 1 : playersCount;
           const votesCount = Object.keys(round.votes || {}).length;
           const timeUp = round.votingEndsAt && now >= round.votingEndsAt;
-          if ((votesCount >= playersCount || timeUp) && isHost() && state.lastPhaseKey !== phaseKey) {
+          if ((votesCount >= eligibleVotersCount || timeUp) && isHost() && state.lastPhaseKey !== phaseKey) {
             state.lastPhaseKey = phaseKey;
             finalizeVotingToRogueGuess();
           }
@@ -1571,7 +1709,7 @@
         localStorage.setItem('shard_vip', 'true');
         state.showVipModal = false;
         state.vipCodeInput = '';
-        setAlert('👑 تم تفعيل باقة VIP بنجاح! جميع المواضيع الـ 13 مفتوحة لك.', 'success');
+        setAlert('👑 تم تفعيل باقة VIP بنجاح! جميع المواضيع الـ 14 مفتوحة لك.', 'success');
       } else {
         setAlert('❌ كود التفعيل غير صحيح! جرب SHARD2026', 'error');
       }
@@ -1602,10 +1740,10 @@
       if (!app) return;
 
       const alertStyles = state.alertType === 'success'
-        ? 'bg-emerald-500/20 border-emerald-600 text-emerald-900 dark:text-emerald-200'
+        ? 'bg-emerald-500/20 border-emerald-600'
         : state.alertType === 'error'
-          ? 'bg-rose-500/20 border-rose-600 text-rose-900 dark:text-rose-200'
-          : 'bg-amber-400/30 border-amber-600 text-amber-950 dark:text-amber-200';
+          ? 'bg-rose-500/20 border-rose-600'
+          : 'bg-amber-400/30 border-amber-600';
 
       const topBar = `
         <header class="flex items-center justify-between mb-4 py-2">
@@ -1719,7 +1857,6 @@
       const playersList = Object.values(data.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
       const host = isHost();
       const round = data.round || null;
-      const mySilenceLeft = getMySilenceSecondsLeft();
 
       const roomHeader = `
         <div class="card-surface rounded-2xl p-3 mb-3">
@@ -1734,17 +1871,11 @@
             </div>
 
             <div class="flex items-center gap-1.5">
-              ${data.mode === 'online' ? (
-                mySilenceLeft > 0 ? `
-                  <button disabled class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 text-white cursor-not-allowed">
-                    🤫 مكتوم (<span id="mic-silence-countdown">${mySilenceLeft} ث</span>)
-                  </button>
-                ` : `
-                  <button onclick="toggleMic()" class="px-3 py-1.5 rounded-xl text-xs font-black ${state.micEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-500 border border-rose-500/40'}">
-                    ${state.micEnabled ? '🎙️ المايك شغال' : '🔇 افتح المايك'}
-                  </button>
-                `
-              ) : ''}
+              ${data.mode === 'online' ? `
+                <button onclick="toggleMic()" class="px-3 py-1.5 rounded-xl text-xs font-black ${state.micEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-500 border border-rose-500/40'}">
+                  ${state.micEnabled ? '🎙️ المايك شغال' : '🔇 افتح المايك'}
+                </button>
+              ` : ''}
               ${host ? `
                 <button onclick="state.showHostModal = true; render();" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-500 border border-amber-500/40 text-xs font-black">
                   👑 الهوست
@@ -1771,6 +1902,8 @@
 
       if (data.status === 'lobby') {
         const takenAvatars = playersList.filter(p => p.id !== state.myId).map(p => p.avatar);
+        const canUseTwoCards = playersList.length >= 4;
+        const currentCardCount = (canUseTwoCards && data.settings?.cardCount === 2) ? 2 : 1;
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4 mb-3">
@@ -1829,11 +1962,11 @@
 
             <div class="pt-3 border-t border-white/10 space-y-3">
               <div>
-                <label class="block text-xs font-bold mb-1.5 opacity-80">اختر موضوع الجولة:</label>
-                <div class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                <label class="block text-xs font-bold mb-1.5 opacity-80">اختر موضوع الجولة (7 مجانية + 7 VIP):</label>
+                <div class="grid grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
                   ${TOPICS.map(t => {
                     const lockedTopic = t.vip && !state.isVip;
-                    const active = (data.settings?.topicId || 'food') === t.id;
+                    const active = (data.settings?.topicId || 'animals') === t.id;
                     return `
                       <button ${!host ? 'disabled' : `onclick="${lockedTopic ? 'state.showVipModal=true; render();' : `updateRoomSetting('topicId', '${t.id}')`}"`}
                         class="p-2.5 rounded-xl border text-right text-xs font-bold flex items-center justify-between ${active ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400' : 'elevated-surface border-transparent'} ${!host ? 'opacity-90' : ''}">
@@ -1842,6 +1975,24 @@
                       </button>
                     `;
                   }).join('')}
+                </div>
+              </div>
+
+              <!-- تحكم الهوست بعدد بطاقات القوى في الجولة -->
+              <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface">
+                <div>
+                  <div class="text-xs font-black">🃏 عدد بطاقات القوى في الجولة</div>
+                  <div class="text-[10px] opacity-70">${canUseTwoCards ? 'اختر توزيع بطاقة أو بطاقتين على اللاعبين' : 'بطاقة واحدة (يتاح خيار البطاقتين عند 4 لاعبين+)'}</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button ${!host ? 'disabled' : `onclick="updateRoomSetting('cardCount', 1)"`}
+                    class="px-3 py-1.5 rounded-xl text-xs font-black ${currentCardCount === 1 ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700/60 opacity-75'}">
+                    1
+                  </button>
+                  <button ${(!host || !canUseTwoCards) ? 'disabled' : `onclick="updateRoomSetting('cardCount', 2)"`}
+                    class="px-3 py-1.5 rounded-xl text-xs font-black ${currentCardCount === 2 ? 'bg-amber-500 text-slate-950' : !canUseTwoCards ? 'bg-slate-800 opacity-35 cursor-not-allowed' : 'bg-slate-700/60 opacity-75'}">
+                    2
+                  </button>
                 </div>
               </div>
 
@@ -1880,27 +2031,30 @@
         const personalQuestionsList = amIRogue ? topic.rogueQuestions : topic.innocentQuestions;
         const myCurrentQuestion = personalQuestionsList[state.myPersonalQuestionIdx % personalQuestionsList.length];
 
-        const pc = round.powerCard || {};
-        const amICardHolder = pc.holderId === state.myId;
-        const myCard = amICardHolder ? POWER_CARDS.find(c => c.id === pc.cardId) : null;
+        const cardsMap = getRoundPowerCardsMap(round);
+        const pc = cardsMap[state.myId] || null;
+        const myCard = pc ? POWER_CARDS.find(c => c.id === pc.cardId) : null;
 
         const yesNoEffect = round.cardEffects?.yesNo;
-        const silenceEffect = round.cardEffects?.silence;
         const redirectEffect = round.cardEffects?.redirect;
+        const frozenEffect = round.cardEffects?.frozenVoter;
+        const showdownEffect = round.cardEffects?.showdown;
         const now = Date.now();
-        const silenceSecLeft = silenceEffect ? Math.max(0, Math.ceil((silenceEffect.until - now) / 1000)) : 0;
 
-        // حساب دور الأسئلة (فلان يسأل فلان)
-        const order = (round.turnOrder || []).filter(pid => data.players?.[pid]);
-        const tIdx = round.turnIndex || 0;
-        const askerId = order.length >= 2 ? order[tIdx % order.length] : null;
-        const targetId = order.length >= 2 ? order[(tIdx + 1) % order.length] : null;
-        const askerPlayer = askerId ? data.players[askerId] : null;
-        const targetPlayer = targetId ? data.players[targetId] : null;
-        const canAdvanceTurn = (state.myId === askerId || host);
+        const turnInfo = getCurrentTurnInfo(round, data.players);
+        const canAdvanceTurn = (state.myId === turnInfo.askerId || host);
+
+        // التحقق هل يُسمح بتفعيل البطاقة في اللحظة الحالية أم مقفلة بالدور
+        let cardRoleLockedMsg = '';
+        if (myCard && pc && !pc.used) {
+          if (myCard.id === 'yes_no' && turnInfo.askerId !== state.myId) {
+            cardRoleLockedMsg = '⏳ تتفعل فقط عندما يأتي دورك كـ (سائل)';
+          } else if (myCard.id === 'redirect_q' && turnInfo.targetId !== state.myId) {
+            cardRoleLockedMsg = '⏳ تتفعل فقط عندما يوجّه لك السؤال حالياً';
+          }
+        }
 
         screenBody = `
-          <!-- شريط الموضوع + المؤقت + أزرار الهوست للتحكم بالوقت -->
           <div class="card-surface rounded-2xl p-3.5 mb-3">
             <div class="flex items-center justify-between">
               <div>
@@ -1930,18 +2084,18 @@
             ` : ''}
           </div>
 
-          <!-- بطاقة ترتيب الأسئلة (مين يسأل مين) -->
-          ${askerPlayer && targetPlayer ? `
+          <!-- بطاقة ترتيب الأسئلة (فلان يسأل فلان) -->
+          ${turnInfo.askerPlayer && turnInfo.targetPlayer ? `
             <div class="card-surface rounded-2xl p-3 mb-3 border border-emerald-500/35">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-500 text-[10px] font-black shrink-0">
-                    دور السؤال #${tIdx + 1}
+                    دور السؤال #${turnInfo.tIdx + 1}
                   </span>
                   <div class="text-xs font-black truncate">
-                    <span class="text-amber-500">${askerPlayer.name}</span>
+                    <span class="text-amber-500">${turnInfo.askerPlayer.name}</span>
                     <span class="opacity-70 mx-1">⬅️ يسأل ⬅️</span>
-                    <span class="text-emerald-500">${targetPlayer.name}</span>
+                    <span class="text-emerald-500">${turnInfo.targetPlayer.name}</span>
                   </div>
                 </div>
                 ${canAdvanceTurn ? `
@@ -1961,22 +2115,25 @@
             </div>
           ` : ''}
 
-          ${silenceEffect && silenceSecLeft > 0 ? `
-            <div class="mb-3 p-3 rounded-2xl ${silenceEffect.targetId === state.myId ? 'bg-rose-600/25 border-2 border-rose-500' : 'bg-slate-700/40 border border-slate-400'} text-center">
-              <div class="text-xs font-black ${silenceEffect.targetId === state.myId ? 'text-rose-500' : 'text-amber-500'}">
-                ${silenceEffect.targetId === state.myId
-                  ? `🤫 أنت ممنوع من الكلام لمدة: <span id="silence-banner-countdown" class="underline">${silenceSecLeft} ثانية</span>`
-                  : `🤫 بطاقة «الصمت الإجباري» على ${data.players?.[silenceEffect.targetId]?.name || ''}: <span id="silence-banner-countdown">${silenceSecLeft} ثانية</span>`}
-              </div>
-              <div class="text-[11px] opacity-80 mt-0.5">
-                ${data.mode === 'online' ? 'المايك مقفول إجبارياً حتى انتهاء العداد' : 'التزم بالصمت في المجلس حتى انتهاء العداد'}
-              </div>
-            </div>
-          ` : ''}
-
           ${redirectEffect && now < redirectEffect.until ? `
             <div class="mb-3 p-3 rounded-2xl bg-amber-500/20 border border-amber-500 text-center">
               <div class="text-xs font-black text-amber-500">🔄 ${redirectEffect.fromName} حوّل السؤال إلى: ${data.players?.[redirectEffect.targetId]?.name || ''}</div>
+            </div>
+          ` : ''}
+
+          ${frozenEffect ? `
+            <div class="mb-3 p-3 rounded-2xl bg-cyan-600/20 border border-cyan-500 text-center">
+              <div class="text-xs font-black text-cyan-400">🧊 تم تجميد صوت: ${data.players?.[frozenEffect.targetId]?.name || ''}</div>
+              <div class="text-[11px] opacity-85">لن يتمكن من التصويت في هذه الجولة!</div>
+            </div>
+          ` : ''}
+
+          ${showdownEffect ? `
+            <div class="mb-3 p-3 rounded-2xl bg-orange-600/20 border border-orange-500 text-center">
+              <div class="text-xs font-black text-orange-400">
+                ⚖️ مواجهة علنية بين: ${data.players?.[showdownEffect.player1Id]?.name || ''} 🆚 ${data.players?.[showdownEffect.player2Id]?.name || ''}
+              </div>
+              <div class="text-[11px] opacity-85">كل واحد منهم مُلزم بالإجابة بجملة واحدة قصيرة قبل التصويت!</div>
             </div>
           ` : ''}
 
@@ -2024,7 +2181,7 @@
           </div>
 
           <!-- بطاقة القوى الخاصة (إن كانت معك في هذه الجولة) -->
-          ${amICardHolder && myCard ? `
+          ${pc && myCard ? `
             <div class="rounded-3xl p-4 mb-3 bg-gradient-to-br ${myCard.color} text-white shadow-xl border border-white/20">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-black/30">🃏 بطاقتك الخاصة في هذه الجولة</span>
@@ -2038,15 +2195,25 @@
                   🔤 الحرف المكشوف لك من الكلمة السرية: <span class="text-lg text-white px-2">« ${pc.revealedLetter} »</span>
                   <div class="text-[10px] opacity-85 mt-1">ستجد هذا الحرف معك في شاشة التخمين النهائية مع 3 خيارات على الأقل بنفس الحرف!</div>
                 </div>
+              ` : myCard.id === 'eliminate_one_rogue' ? `
+                <div class="p-3 rounded-xl bg-black/35 text-xs font-black text-amber-200 text-center">
+                  🚫 بطاقة الاستبعاد جاهزة تلقائياً!
+                  <div class="text-[10px] opacity-85 mt-1">عند وصولك لشاشة التخمين النهائية سيتم حذف خيار واحد خاطئ تلقائياً!</div>
+                </div>
               ` : pc.used ? `
                 <div class="p-2.5 rounded-xl bg-black/30 text-xs font-black text-center">
                   ✅ تم تفعيل البطاقة في هذه الجولة
+                  ${myCard.id === 'immunity' ? '<div class="mt-1 text-emerald-200">🛡️ اسمك سيظهر مقفلاً وشفافاً في التصويت ولن يستطيع أحد التصويت عليك!</div>' : ''}
                   ${state.halfTruthResult ? `
                     <div class="mt-1.5 text-sm ${state.halfTruthResult.isSuspicious ? 'text-rose-300' : 'text-emerald-300'}">
                       نتيجة فحص (${state.halfTruthResult.targetName}): ${state.halfTruthResult.isSuspicious ? '⚠️ مشتبه به (شارد أو مشتّت)!' : '🛡️ بريء 100%'}
                     </div>
                   ` : ''}
                 </div>
+              ` : cardRoleLockedMsg ? `
+                <button disabled class="w-full py-2.5 rounded-xl bg-black/35 text-white/75 font-black text-xs cursor-not-allowed border border-white/15">
+                  ${cardRoleLockedMsg}
+                </button>
               ` : `
                 <button onclick="activatePowerCard()" class="w-full py-2.5 rounded-xl bg-white text-slate-950 font-black text-xs shadow">
                   ⚡ تفعيل البطاقة الآن
@@ -2082,6 +2249,14 @@
       else if (data.status === 'voting' && round) {
         const myVote = round.votes?.[state.myId] || null;
         const votesCount = Object.keys(round.votes || {}).length;
+        const cardsMap = getRoundPowerCardsMap(round);
+
+        // قائمة اللاعبين المحصّنين ببطاقة حصانة البراءة
+        const immuneIds = Object.values(cardsMap)
+          .filter(c => c.used && c.cardId === 'immunity')
+          .map(c => c.holderId);
+
+        const amIFrozenVoter = (round.cardEffects?.frozenVoter?.targetId === state.myId);
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4">
@@ -2093,24 +2268,50 @@
               <div id="live-timer" class="px-3 py-1.5 rounded-xl elevated-surface font-black text-sm text-rose-500">-- ث</div>
             </div>
 
-            <div class="space-y-2.5">
-              ${playersList.map(p => {
-                if (p.id === state.myId) return '';
-                const isSelected = myVote === p.id;
-                return `
-                  <button onclick="submitVote('${p.id}')"
-                    class="w-full p-3 rounded-2xl border flex items-center justify-between transition ${isSelected ? 'border-rose-500 bg-rose-500/20' : 'elevated-surface border-transparent'}">
-                    <div class="flex items-center gap-3">
-                      <div class="w-10 h-10 rounded-full overflow-hidden">${getAvatarSvg(p.avatar)}</div>
-                      <span class="text-sm font-black">${p.name}</span>
-                    </div>
-                    <span class="px-3 py-1 rounded-xl text-xs font-black ${isSelected ? 'bg-rose-500 text-white' : 'bg-white/10'}">
-                      ${isSelected ? '✅ تم التصويت' : 'تصويت'}
-                    </span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
+            ${amIFrozenVoter ? `
+              <div class="p-4 rounded-2xl bg-cyan-600/20 border border-cyan-500 text-center mb-3">
+                <div class="text-sm font-black text-cyan-400">🧊 تم تجميد صوتك في هذه الجولة!</div>
+                <p class="text-xs opacity-85 mt-1">أحد اللاعبين استخدم بطاقة تجميد الصوت ضدك؛ انتظر انتهاء تصويت البقية.</p>
+              </div>
+            ` : `
+              <div class="space-y-2.5">
+                ${playersList.map(p => {
+                  if (p.id === state.myId) return '';
+                  const isImmune = immuneIds.includes(p.id);
+                  const isSelected = myVote === p.id;
+
+                  if (isImmune) {
+                    return `
+                      <div class="w-full p-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 flex items-center justify-between opacity-50 cursor-not-allowed select-none">
+                        <div class="flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full overflow-hidden grayscale">${getAvatarSvg(p.avatar)}</div>
+                          <div>
+                            <div class="text-sm font-black">${p.name}</div>
+                            <div class="text-[10px] text-emerald-400 font-bold">مُفعّل بطاقة حصانة البراءة</div>
+                          </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                          🛡️ محصّن من التصويت
+                        </span>
+                      </div>
+                    `;
+                  }
+
+                  return `
+                    <button onclick="submitVote('${p.id}')"
+                      class="w-full p-3 rounded-2xl border flex items-center justify-between transition ${isSelected ? 'border-rose-500 bg-rose-500/20' : 'elevated-surface border-transparent'}">
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full overflow-hidden">${getAvatarSvg(p.avatar)}</div>
+                        <span class="text-sm font-black">${p.name}</span>
+                      </div>
+                      <span class="px-3 py-1 rounded-xl text-xs font-black ${isSelected ? 'bg-rose-500 text-white' : 'bg-white/10'}">
+                        ${isSelected ? '✅ تم التصويت' : 'تصويت'}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
 
             ${host ? `
               <button onclick="finalizeVotingToRogueGuess()" class="w-full mt-4 py-3 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs">
@@ -2125,8 +2326,10 @@
         const amIRogue = (state.myId === round.rogueId);
         const roguePlayer = data.players?.[round.rogueId];
         const mostVotedPlayer = round.mostVotedId ? data.players?.[round.mostVotedId] : null;
-        const pc = round.powerCard || {};
-        const hasLetterHint = (pc.cardId === 'reveal_letter_rogue' && pc.holderId === round.rogueId && pc.revealedLetter);
+        const cardsMap = getRoundPowerCardsMap(round);
+        const rogueCard = cardsMap[round.rogueId] || null;
+        const hasLetterHint = (rogueCard?.cardId === 'reveal_letter_rogue' && rogueCard?.revealedLetter);
+        const eliminatedWord = round.eliminatedWord || '';
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4">
@@ -2149,14 +2352,30 @@
                 <div class="text-xs opacity-85 mt-0.5">اختر الكلمة السرية الصحيحة قبل انتهاء الوقت لتكسب +100 نقطة:</div>
                 ${hasLetterHint ? `
                   <div class="mt-2 px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-500 text-xs font-black text-amber-400">
-                    🔤 تلميح بطاقتك: الكلمة تحتوي على حرف « ${pc.revealedLetter} »
+                    🔤 تلميح بطاقتك: الكلمة تحتوي على حرف « ${rogueCard.revealedLetter} »
+                  </div>
+                ` : ''}
+                ${eliminatedWord ? `
+                  <div class="mt-2 px-3 py-1.5 rounded-xl bg-pink-500/25 border border-pink-500 text-xs font-black text-pink-300">
+                    🚫 بطاقة الاستبعاد حذفت لك خياراً خاطئاً!
                   </div>
                 ` : ''}
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 ${(round.guessOptions || []).map(word => {
-                  const matchesHint = hasLetterHint && word.includes(pc.revealedLetter);
+                  const isEliminated = (eliminatedWord && word === eliminatedWord);
+                  const matchesHint = hasLetterHint && word.includes(rogueCard.revealedLetter);
+
+                  if (isEliminated) {
+                    return `
+                      <button disabled
+                        class="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-500/30 font-black text-xs text-center opacity-40 line-through cursor-not-allowed">
+                        🚫 ${word}
+                      </button>
+                    `;
+                  }
+
                   return `
                     <button onclick="submitRogueGuess('${word}')"
                       class="p-3.5 rounded-2xl elevated-surface hover:bg-emerald-500/20 border ${matchesHint ? 'border-amber-400/70' : 'border-white/10'} font-black text-xs text-center transition">
@@ -2244,20 +2463,48 @@
       if (!state.cardTargetModal || !state.roomData?.players) return '';
       const players = Object.values(state.roomData.players).filter(p => p.id !== state.myId);
       const card = POWER_CARDS.find(c => c.id === state.cardTargetModal.cardId);
+      const isDouble = card?.needsTarget === 'double';
+      const selectedIds = state.cardTargetModal.selectedIds || [];
 
       return `
         <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="card-surface rounded-3xl p-5 w-full max-w-sm">
-            <h3 class="text-base font-black mb-1">اختر اللاعب المستهدف</h3>
+            <h3 class="text-base font-black mb-1">${isDouble ? 'اختر لاعبين اثنين للمواجهة العلنية' : 'اختر اللاعب المستهدف'}</h3>
             <p class="text-xs opacity-75 mb-3">لتفعيل بطاقة: <strong>${card?.title || ''}</strong></p>
-            <div class="space-y-2 mb-4">
-              ${players.map(p => `
-                <button onclick="activatePowerCard('${p.id}')" class="w-full p-2.5 rounded-2xl elevated-surface hover:bg-emerald-500/20 flex items-center gap-3 text-right">
-                  <div class="w-9 h-9 rounded-full overflow-hidden">${getAvatarSvg(p.avatar)}</div>
-                  <span class="text-xs font-black">${p.name}</span>
-                </button>
-              `).join('')}
+
+            <div class="space-y-2 mb-4 max-h-60 overflow-y-auto">
+              ${players.map(p => {
+                if (isDouble) {
+                  const checked = selectedIds.includes(p.id);
+                  return `
+                    <button onclick="toggleDoubleModalTarget('${p.id}')"
+                      class="w-full p-2.5 rounded-2xl border flex items-center justify-between text-right ${checked ? 'border-orange-500 bg-orange-500/20' : 'elevated-surface border-transparent'}">
+                      <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full overflow-hidden">${getAvatarSvg(p.avatar)}</div>
+                        <span class="text-xs font-black">${p.name}</span>
+                      </div>
+                      <span class="text-xs font-black ${checked ? 'text-orange-400' : 'opacity-40'}">
+                        ${checked ? '✅ مختار' : 'اختر'}
+                      </span>
+                    </button>
+                  `;
+                }
+                return `
+                  <button onclick="activatePowerCard('${p.id}')" class="w-full p-2.5 rounded-2xl elevated-surface hover:bg-emerald-500/20 flex items-center gap-3 text-right">
+                    <div class="w-9 h-9 rounded-full overflow-hidden">${getAvatarSvg(p.avatar)}</div>
+                    <span class="text-xs font-black">${p.name}</span>
+                  </button>
+                `;
+              }).join('')}
             </div>
+
+            ${isDouble ? `
+              <button ${selectedIds.length !== 2 ? 'disabled' : `onclick='activatePowerCard(${JSON.stringify(selectedIds)})'`}
+                class="w-full py-2.5 mb-2 rounded-xl font-black text-xs ${selectedIds.length === 2 ? 'bg-orange-500 text-slate-950' : 'bg-slate-700 opacity-50 cursor-not-allowed'}">
+                ⚡ بدء المواجهة بين الاثنين (${selectedIds.length}/2)
+              </button>
+            ` : ''}
+
             <button onclick="state.cardTargetModal=null; render();" class="w-full py-2.5 rounded-xl elevated-surface text-xs font-bold">
               إلغاء
             </button>
@@ -2362,7 +2609,7 @@
       return `
         <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="card-surface rounded-3xl p-5 w-full max-w-sm">
-            <h3 class="text-base font-black text-amber-500 mb-1">👑 تفعيل باقة المواضيع الـ 13</h3>
+            <h3 class="text-base font-black text-amber-500 mb-1">👑 تفعيل باقة المواضيع الـ 14</h3>
             <p class="text-xs opacity-75 mb-3">أدخل كود التفعيل لفتح جميع المواضيع الحصرية مدى الحياة على جهازك.</p>
             <input type="text" placeholder="أدخل الكود (مثال: SHARD2026)"
               value="${state.vipCodeInput}"
