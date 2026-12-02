@@ -121,7 +121,29 @@
     const db = firebase.database();
 
     // ==========================================
-    // 2. بورتريهات الحيوانات الـ 8 + مولد أصوات واقعي مميز لكل حيوان
+    // دوال العشوائية العادلة (Fisher-Yates + Crypto)
+    // ==========================================
+    function getSecureRandomInt(max) {
+      if (max <= 1) return 0;
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return arr[0] % max;
+      }
+      return Math.floor(Math.random() * max);
+    }
+
+    function fisherYatesShuffle(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = getSecureRandomInt(i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // ==========================================
+    // 2. بورتريهات الحيوانات الـ 8 + مولد أصوات مميز لكل حيوان
     // ==========================================
     const AVATARS = [
       {
@@ -505,9 +527,19 @@
     ];
 
     // ==========================================
-    // 4. نظام بطاقات القوى الخاصة
+    // 4. نظام بطاقات القوى الخاصة (بما فيها بطاقة زرف الصوت)
     // ==========================================
     const POWER_CARDS = [
+      {
+        id: 'steal_vote',
+        title: 'زرف الصوت',
+        badge: 'حصرية للأبرياء',
+        roleScope: 'innocent_only',
+        minPlayers: 3,
+        color: 'from-violet-600 to-fuchsia-950',
+        desc: 'اختر لاعباً آخر لتزرف صوته في التصويت؛ يُمنع هو من التصويت وتصوّت أنت بصوتك الأساسي وصوته معاً!',
+        needsTarget: true
+      },
       {
         id: 'yes_no',
         title: 'نعم أو لا فقط',
@@ -627,6 +659,7 @@
       secretChatInput: '',
       cardTargetModal: null,
       halfTruthResult: null,
+      stealVoteSlot: 'primary',
       showVipModal: false,
       showHostModal: false,
       showTutorialModal: !hasSeenTutorialBefore,
@@ -737,7 +770,6 @@
       }
 
       if (showFeedback) {
-        // إعادة فحص وإعادة ربط أي اتصال صوتي متعثر
         Object.keys(state.peers).forEach(pid => {
           const pc = state.peers[pid];
           if (pc && (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected')) {
@@ -907,7 +939,6 @@
                 await transceivers[0].sender.replaceTrack(audioTrack);
               }
             } else {
-              // ضمان وجود ممر صوتي ثنائي الاتجاه حتى لو فتح المستقبِل المايك لاحقاً
               const tr = pc.addTransceiver('audio', { direction: 'sendrecv' });
               state.senders[fromId] = tr.sender;
               if (audioTrack) {
@@ -1090,7 +1121,7 @@
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
-      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      for (let i = 0; i < 5; i++) code += chars[getSecureRandomInt(chars.length)];
       return code;
     }
 
@@ -1235,6 +1266,7 @@
           state.myPersonalQuestionIdx = 0;
           state.halfTruthResult = null;
           state.cardTargetModal = null;
+          state.stealVoteSlot = 'primary';
           state.lastTurnAutoAdvanceKey = '';
         }
 
@@ -1267,7 +1299,7 @@
     }
 
     // ==========================================
-    // 8. صلاحيات الهوست، التحكم بالوقت، وتوزيع البطاقات الذكي
+    // 8. صلاحيات الهوست، التحكم بالوقت، وتوزيع الأدوار والبطاقات العشوائي
     // ==========================================
     function isHost() {
       return state.roomData && state.roomData.hostId === state.myId;
@@ -1422,22 +1454,26 @@
       const topicId = state.roomData.settings?.topicId || 'animals';
       const topic = TOPICS.find(t => t.id === topicId) || TOPICS[0];
 
-      const shuffledWords = [...topic.words].sort(() => Math.random() - 0.5);
+      // 1. اختيار الكلمة السرية بعشوائية تامة
+      const shuffledWords = fisherYatesShuffle(topic.words);
       const secretWord = shuffledWords[0];
 
-      const shuffledPlayers = [...playersList].sort(() => Math.random() - 0.5);
-      const rogueId = shuffledPlayers[0].id;
+      // 2. توزيع الأدوار (الشارد، المشتّت، الأبرياء) بعشوائية تامة بين جميع المشاركين
+      const shuffledRoles = fisherYatesShuffle(playersList);
+      const rogueId = shuffledRoles[0].id;
       const enableDecoy = state.roomData.settings?.enableDecoy && playersList.length >= 4;
-      const decoyId = enableDecoy ? shuffledPlayers[1].id : null;
+      const decoyId = enableDecoy ? shuffledRoles[1].id : null;
 
-      const turnOrder = [...playersList].sort(() => Math.random() - 0.5).map(p => p.id);
+      // 3. ترتيب الأسئلة بعشوائية مستقلة
+      const turnOrder = fisherYatesShuffle(playersList).map(p => p.id);
       const maxQuestions = playersList.length * 2;
       const turnDurationSeconds = state.roomData.settings?.turnSeconds || 60;
 
+      // 4. توزيع بطاقات القوى بعشوائية مستقلة على اللاعبين
       const requestedCards = state.roomData.settings?.cardCount || 1;
       const actualCardCount = (playersList.length >= 4 && requestedCards === 2) ? 2 : 1;
 
-      const cardHolders = [...shuffledPlayers].sort(() => Math.random() - 0.5).slice(0, actualCardCount);
+      const cardHolders = fisherYatesShuffle(playersList).slice(0, actualCardCount);
       const powerCards = {};
       const usedCardIds = [];
 
@@ -1456,7 +1492,8 @@
           return true;
         });
 
-        const chosenCard = eligibleCards[Math.floor(Math.random() * eligibleCards.length)];
+        const shuffledEligible = fisherYatesShuffle(eligibleCards);
+        const chosenCard = shuffledEligible[0];
         if (!chosenCard) continue;
         usedCardIds.push(chosenCard.id);
 
@@ -1484,26 +1521,24 @@
         };
       }
 
+      // 5. تجهيز خيارات التخمين الـ 8 بترتيب عشوائي
       let guessOptions = [];
       if (revealedLetter) {
-        const sameLetterWords = topic.words
-          .filter(w => w !== secretWord && w.includes(revealedLetter))
-          .sort(() => Math.random() - 0.5)
-          .slice(0, 3);
-        const otherWords = topic.words
-          .filter(w => w !== secretWord && !sameLetterWords.includes(w))
-          .sort(() => Math.random() - 0.5);
-        guessOptions = [secretWord, ...sameLetterWords, ...otherWords]
-          .slice(0, 8)
-          .sort(() => Math.random() - 0.5);
+        const sameLetterWords = fisherYatesShuffle(
+          topic.words.filter(w => w !== secretWord && w.includes(revealedLetter))
+        ).slice(0, 3);
+        const otherWords = fisherYatesShuffle(
+          topic.words.filter(w => w !== secretWord && !sameLetterWords.includes(w))
+        );
+        guessOptions = fisherYatesShuffle([secretWord, ...sameLetterWords, ...otherWords].slice(0, 8));
       } else {
-        guessOptions = shuffledWords.slice(0, 8).sort(() => Math.random() - 0.5);
+        guessOptions = fisherYatesShuffle(shuffledWords.slice(0, 8));
       }
 
       if (usedCardIds.includes('eliminate_one_rogue')) {
         const wrongChoices = guessOptions.filter(w => w !== secretWord);
         if (wrongChoices.length > 0) {
-          eliminatedWord = wrongChoices[Math.floor(Math.random() * wrongChoices.length)];
+          eliminatedWord = fisherYatesShuffle(wrongChoices)[0];
         }
       }
 
@@ -1541,6 +1576,7 @@
     async function forceStartVoting() {
       if (!state.currentRoomCode || !state.roomData?.round) return;
       if (state.roomData.status !== 'playing') return;
+      state.stealVoteSlot = 'primary';
       await db.ref(`rooms/${state.currentRoomCode}`).update({
         status: 'voting',
         'round/isPaused': false,
@@ -1553,6 +1589,12 @@
       if (targetId === state.myId) return;
 
       const round = state.roomData.round;
+      const stolenInfo = round.cardEffects?.stolenVote || null;
+
+      if (stolenInfo && stolenInfo.victimId === state.myId) {
+        return setAlert('🚫 تم زرف صوتك! ما يمديك تصوّت في هذه الجولة.', 'error');
+      }
+
       if (round.cardEffects?.frozenVoter?.targetId === state.myId) {
         return setAlert('🧊 صوتك مجمّد في هذه الجولة ولا يمكنك التصويت!', 'error');
       }
@@ -1563,6 +1605,24 @@
       );
       if (isTargetImmune) {
         return setAlert('🛡️ هذا اللاعب محصّن ببراءة مؤكدة ولا يمكن التصويت عليه!', 'warn');
+      }
+
+      // إذا كان اللاعب يملك صوتاً مزروفاً من لاعب آخر
+      if (stolenInfo && stolenInfo.thiefId === state.myId && stolenInfo.victimId) {
+        const victimId = stolenInfo.victimId;
+        if (state.stealVoteSlot === 'stolen') {
+          await db.ref(`rooms/${state.currentRoomCode}/round/votes/${victimId}`).set(targetId);
+          if (!round.votes?.[state.myId]) {
+            state.stealVoteSlot = 'primary';
+          }
+          render();
+          return;
+        } else {
+          await db.ref(`rooms/${state.currentRoomCode}/round/votes/${state.myId}`).set(targetId);
+          state.stealVoteSlot = 'stolen';
+          render();
+          return;
+        }
       }
 
       await db.ref(`rooms/${state.currentRoomCode}/round/votes/${state.myId}`).set(targetId);
@@ -1719,7 +1779,16 @@
         [`${basePath}/targetId`]: targetPayload || null
       };
 
-      if (card.id === 'yes_no') {
+      if (card.id === 'steal_vote') {
+        const targetPlayer = state.roomData.players?.[targetPayload];
+        updates['round/cardEffects/stolenVote'] = {
+          thiefId: state.myId,
+          thiefName: state.myName,
+          victimId: targetPayload,
+          victimName: targetPlayer?.name || 'اللاعب'
+        };
+        setAlert(`🦊 تم زرف صوت (${targetPlayer?.name || 'اللاعب'})! ستستخدم صوته في التصويت.`, 'success');
+      } else if (card.id === 'yes_no') {
         updates['round/cardEffects/yesNo'] = {
           targetId: targetPayload,
           byName: state.myName,
@@ -1800,7 +1869,16 @@
         } else if (data.status === 'voting') {
           const playersCount = Object.keys(data.players || {}).length;
           const frozenId = round.cardEffects?.frozenVoter?.targetId;
-          const eligibleVotersCount = frozenId && data.players?.[frozenId] ? playersCount - 1 : playersCount;
+          const stolenInfo = round.cardEffects?.stolenVote;
+
+          let blockedVoters = 0;
+          if (frozenId && data.players?.[frozenId]) {
+            blockedVoters += 1;
+            if (stolenInfo && stolenInfo.thiefId === frozenId && stolenInfo.victimId && data.players?.[stolenInfo.victimId]) {
+              blockedVoters += 1;
+            }
+          }
+          const eligibleVotersCount = Math.max(1, playersCount - blockedVoters);
           const votesCount = Object.keys(round.votes || {}).length;
           const timeUp = round.votingEndsAt && now >= round.votingEndsAt;
           if ((votesCount >= eligibleVotersCount || timeUp) && isHost() && state.lastPhaseKey !== phaseKey) {
@@ -2121,7 +2199,7 @@
                 </div>
               </div>
 
-              <!-- تحكم الهوست بوقت السؤال الواحد (التلقائي 60 ثانية) -->
+              <!-- تحكم الهوست بوقت السؤال الواحد -->
               <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface">
                 <div>
                   <div class="text-xs font-black">⏱️ وقت كل سؤال</div>
@@ -2362,6 +2440,7 @@
               ` : pc.used ? `
                 <div class="p-2.5 rounded-xl bg-black/30 text-xs font-black text-center">
                   ✅ تم تفعيل البطاقة في هذه الجولة
+                  ${myCard.id === 'steal_vote' ? `<div class="mt-1 text-fuchsia-200">🦊 زرفت صوت (${data.players?.[pc.targetId]?.name || 'اللاعب'}) وستستخدمه بداله في التصويت!</div>` : ''}
                   ${myCard.id === 'immunity' ? '<div class="mt-1 text-emerald-200">🛡️ اسمك سيظهر مقفلاً وشفافاً في التصويت ولن يستطيع أحد التصويت عليك!</div>' : ''}
                   ${state.halfTruthResult ? `
                     <div class="mt-1.5 text-sm ${state.halfTruthResult.isSuspicious ? 'text-rose-300' : 'text-emerald-300'}">
@@ -2415,28 +2494,59 @@
           .map(c => c.holderId);
 
         const amIFrozenVoter = (round.cardEffects?.frozenVoter?.targetId === state.myId);
+        const stolenInfo = round.cardEffects?.stolenVote || null;
+        const amIStolenVictim = Boolean(stolenInfo && stolenInfo.victimId === state.myId);
+        const amIStolenThief = Boolean(stolenInfo && stolenInfo.thiefId === state.myId && stolenInfo.victimId);
+        const stolenVoteTarget = amIStolenThief ? (round.votes?.[stolenInfo.victimId] || null) : null;
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4">
             <div class="flex items-center justify-between mb-3">
               <div>
                 <h2 class="text-base font-black text-amber-500">🗳️ وقت التصويت: مين الشارد؟</h2>
-                <p class="text-xs opacity-70">صوّت ${votesCount} من ${playersList.length} لاعبين</p>
+                <p class="text-xs opacity-70">صوّت ${votesCount} من ${playersList.length} أصوات</p>
               </div>
               <div id="live-timer" class="px-3 py-1.5 rounded-xl elevated-surface font-black text-sm text-rose-500">-- ث</div>
             </div>
 
-            ${amIFrozenVoter ? `
+            ${amIStolenVictim ? `
+              <div class="p-4 rounded-2xl bg-fuchsia-600/20 border-2 border-fuchsia-500 text-center mb-3">
+                <div class="text-base font-black text-fuchsia-400">🚫 تم زرف صوتك! ما يمديك تصوّت</div>
+                <p class="text-xs opacity-85 mt-1">أحد اللاعبين استخدم بطاقة «زرف الصوت» وأخذ صوتك ليصوّت به بدالك في هذه الجولة!</p>
+              </div>
+            ` : amIFrozenVoter ? `
               <div class="p-4 rounded-2xl bg-cyan-600/20 border border-cyan-500 text-center mb-3">
                 <div class="text-sm font-black text-cyan-400">🧊 تم تجميد صوتك في هذه الجولة!</div>
                 <p class="text-xs opacity-85 mt-1">أحد اللاعبين استخدم بطاقة تجميد الصوت ضدك؛ انتظر انتهاء تصويت البقية.</p>
               </div>
             ` : `
+              ${amIStolenThief ? `
+                <div class="p-3 rounded-2xl bg-fuchsia-600/20 border border-fuchsia-500 mb-3">
+                  <div class="text-xs font-black text-fuchsia-300 text-center mb-2">
+                    🦊 لديك صوتان في التصويت: صوتك الأساسي + صوت (${stolenInfo.victimName}) المزروف!
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button onclick="state.stealVoteSlot='primary'; render();"
+                      class="p-2 rounded-xl text-[11px] font-black border text-center transition ${state.stealVoteSlot === 'primary' ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'elevated-surface border-white/10'}">
+                      1️⃣ صوتك الأساسي
+                      <div class="text-[10px] opacity-80 truncate">${myVote ? (data.players?.[myVote]?.name || 'تم') : 'اضغط للاختيار'}</div>
+                    </button>
+                    <button onclick="state.stealVoteSlot='stolen'; render();"
+                      class="p-2 rounded-xl text-[11px] font-black border text-center transition ${state.stealVoteSlot === 'stolen' ? 'bg-fuchsia-500 text-white border-fuchsia-300' : 'elevated-surface border-white/10'}">
+                      2️⃣ صوت ${stolenInfo.victimName}
+                      <div class="text-[10px] opacity-85 truncate">${stolenVoteTarget ? (data.players?.[stolenVoteTarget]?.name || 'تم') : 'اضغط للاختيار'}</div>
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+
               <div class="space-y-2.5">
                 ${playersList.map(p => {
                   if (p.id === state.myId) return '';
                   const isImmune = immuneIds.includes(p.id);
-                  const isSelected = myVote === p.id;
+                  const isPrimaryPick = myVote === p.id;
+                  const isStolenPick = amIStolenThief && (stolenVoteTarget === p.id);
+                  const isSelected = isPrimaryPick || isStolenPick;
 
                   if (isImmune) {
                     return `
@@ -2455,6 +2565,15 @@
                     `;
                   }
 
+                  let voteBadgeText = 'تصويت';
+                  if (isPrimaryPick && isStolenPick) {
+                    voteBadgeText = '✅ صوتك + 🦊 المزروف';
+                  } else if (isPrimaryPick) {
+                    voteBadgeText = amIStolenThief ? '✅ صوتك الأساسي' : '✅ تم التصويت';
+                  } else if (isStolenPick) {
+                    voteBadgeText = '🦊 الصوت المزروف';
+                  }
+
                   return `
                     <button onclick="submitVote('${p.id}')"
                       class="w-full p-3 rounded-2xl border flex items-center justify-between transition ${isSelected ? 'border-rose-500 bg-rose-500/20' : 'elevated-surface border-transparent'}">
@@ -2463,13 +2582,27 @@
                         <span class="text-sm font-black">${p.name}</span>
                       </div>
                       <span class="px-3 py-1 rounded-xl text-xs font-black ${isSelected ? 'bg-rose-500 text-white' : 'bg-white/10'}">
-                        ${isSelected ? '✅ تم التصويت' : 'تصويت'}
+                        ${voteBadgeText}
                       </span>
                     </button>
                   `;
                 }).join('')}
               </div>
             `}
+
+            <!-- قائمة الخيارات الـ 8 الظاهرة للشارد -->
+            <div class="mt-4 pt-3 border-t border-white/10">
+              <div class="text-xs font-black text-sky-400 mb-2">
+                📋 قائمة خيارات التخمين الظاهرة للشارد (${round.topicName}):
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${(round.guessOptions || []).map(word => `
+                  <div class="px-2.5 py-2 rounded-xl elevated-surface text-xs font-bold text-center opacity-90 border border-white/5">
+                    ${word}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
 
             ${host ? `
               <button onclick="finalizeVotingToRogueGuess()" class="w-full mt-4 py-3 rounded-2xl bg-amber-500 text-slate-950 font-black text-xs">
@@ -2646,7 +2779,7 @@
 
               <div class="p-3 rounded-2xl elevated-surface">
                 <div class="font-black text-sky-400 mb-0.5">3. بطاقات القوى الخاصة 🃏</div>
-                <p class="opacity-85">في كل جولة تُوزّع بطاقات قوى عشوائية (مثل: حصانة البراءة، نعم أو لا فقط، تحويل السؤال، أو استبعاد خيار) تقلب موازين اللعب.</p>
+                <p class="opacity-85">في كل جولة تُوزّع بطاقات قوى عشوائية (مثل: زرف الصوت، حصانة البراءة، نعم أو لا فقط، تحويل السؤال، أو استبعاد خيار) تقلب موازين اللعب.</p>
               </div>
 
               <div class="p-3 rounded-2xl elevated-surface">
@@ -2665,8 +2798,19 @@
 
     function renderCardTargetModal() {
       if (!state.cardTargetModal || !state.roomData?.players) return '';
-      const players = Object.values(state.roomData.players).filter(p => p.id !== state.myId);
+      const round = state.roomData.round || {};
+      const frozenTargetId = round.cardEffects?.frozenVoter?.targetId || null;
+      const stolenVictimId = round.cardEffects?.stolenVote?.victimId || null;
+
+      let players = Object.values(state.roomData.players).filter(p => p.id !== state.myId);
       const card = POWER_CARDS.find(c => c.id === state.cardTargetModal.cardId);
+
+      if (card?.id === 'steal_vote' && frozenTargetId) {
+        players = players.filter(p => p.id !== frozenTargetId);
+      } else if (card?.id === 'freeze_voter' && stolenVictimId) {
+        players = players.filter(p => p.id !== stolenVictimId);
+      }
+
       const isDouble = card?.needsTarget === 'double';
       const selectedIds = state.cardTargetModal.selectedIds || [];
 
