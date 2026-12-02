@@ -92,10 +92,12 @@
     }
   </style>
 </head>
-<body>
+<body onclick="unlockAllRemoteAudios()">
   <div id="app" class="max-w-lg mx-auto px-4 pb-24 pt-3 min-h-screen flex flex-col"></div>
+  <!-- حاوية عناصر الصوت المخفية للاعبين -->
+  <div id="remote-audios" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
-  <!-- Firebase SDK (Compat v10 للعمل المباشر في المتصفح وسفاري) -->
+  <!-- Firebase SDK (Compat v10) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
@@ -119,55 +121,47 @@
     const db = firebase.database();
 
     // ==========================================
-    // 2. بورتريهات الحيوانات الـ 8 (بدون إيموجي) + مولد الأصوات الناعمة
+    // 2. بورتريهات الحيوانات الـ 8 + مولد الأصوات الناعمة
     // ==========================================
     const AVATARS = [
       {
         id: 'lion',
         name: 'الأسد',
-        bg: 'from-amber-600 to-orange-900',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><defs><radialGradient id="gLion" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#78350f"/></radialGradient></defs><rect width="100" height="100" fill="url(#gLion)"/><circle cx="50" cy="52" r="34" fill="#92400e"/><circle cx="50" cy="54" r="24" fill="#fbbf24"/><circle cx="41" cy="48" r="3.2" fill="#1e293b"/><circle cx="59" cy="48" r="3.2" fill="#1e293b"/><polygon points="50,54 45,60 55,60" fill="#451a03"/><path d="M42 66 Q50 72 58 66" stroke="#451a03" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`
       },
       {
         id: 'falcon',
         name: 'الصقر',
-        bg: 'from-sky-700 to-slate-900',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><defs><radialGradient id="gFalc" cx="50%" cy="40%" r="60%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0f172a"/></radialGradient></defs><rect width="100" height="100" fill="url(#gFalc)"/><path d="M25 65 Q50 20 75 65 L65 82 L35 82 Z" fill="#e2e8f0"/><path d="M32 45 L46 50 L35 54 Z" fill="#0f172a"/><path d="M68 45 L54 50 L65 54 Z" fill="#0f172a"/><circle cx="40" cy="48" r="2.8" fill="#f59e0b"/><circle cx="60" cy="48" r="2.8" fill="#f59e0b"/><path d="M44 56 Q50 72 56 56 Z" fill="#f59e0b"/></svg>`
       },
       {
         id: 'wolf',
         name: 'الذئب',
-        bg: 'from-slate-600 to-zinc-900',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><rect width="100" height="100" fill="#1e293b"/><polygon points="26,22 40,44 24,52" fill="#64748b"/><polygon points="74,22 60,44 76,52" fill="#64748b"/><circle cx="50" cy="56" r="26" fill="#94a3b8"/><path d="M32 56 Q50 78 68 56 L50 82 Z" fill="#f1f5f9"/><circle cx="41" cy="50" r="3" fill="#38bdf8"/><circle cx="59" cy="50" r="3" fill="#38bdf8"/><circle cx="50" cy="64" r="4" fill="#0f172a"/></svg>`
       },
       {
         id: 'tiger',
         name: 'النمر',
-        bg: 'from-orange-600 to-red-950',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><rect width="100" height="100" fill="#9a3412"/><circle cx="50" cy="54" r="28" fill="#f97316"/><path d="M26 46 L38 48 M74 46 L62 48 M28 56 L38 56 M72 56 L62 56" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/><circle cx="41" cy="49" r="3" fill="#fef08a"/><circle cx="59" cy="49" r="3" fill="#fef08a"/><polygon points="50,56 45,62 55,62" fill="#1c1917"/></svg>`
       },
       {
         id: 'horse',
         name: 'الخيل',
-        bg: 'from-amber-800 to-stone-950',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><rect width="100" height="100" fill="#44403c"/><path d="M35 24 L44 40 L56 40 L65 24 L68 68 Q50 84 32 68 Z" fill="#92400e"/><path d="M46 36 L54 36 L52 66 L48 66 Z" fill="#fef3c7"/><circle cx="40" cy="50" r="2.8" fill="#0c0a09"/><circle cx="60" cy="50" r="2.8" fill="#0c0a09"/></svg>`
       },
       {
         id: 'owl',
         name: 'البومة',
-        bg: 'from-indigo-800 to-slate-950',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><rect width="100" height="100" fill="#1e1b4b"/><circle cx="50" cy="54" r="28" fill="#6366f1"/><circle cx="40" cy="50" r="9" fill="#fef08a"/><circle cx="60" cy="50" r="9" fill="#fef08a"/><circle cx="40" cy="50" r="4" fill="#0f172a"/><circle cx="60" cy="50" r="4" fill="#0f172a"/><polygon points="50,55 46,64 54,64" fill="#f59e0b"/></svg>`
       },
       {
         id: 'fox',
         name: 'الثعلب',
-        bg: 'from-orange-500 to-amber-900',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><rect width="100" height="100" fill="#7c2d12"/><polygon points="24,24 44,44 26,56" fill="#ea580c"/><polygon points="76,24 56,44 74,56" fill="#ea580c"/><polygon points="26,54 50,36 74,54 50,80" fill="#f97316"/><polygon points="26,54 50,62 74,54 50,80" fill="#fff7ed"/><circle cx="41" cy="52" r="2.8" fill="#0f172a"/><circle cx="59" cy="52" r="2.8" fill="#0f172a"/><circle cx="50" cy="68" r="3.5" fill="#0f172a"/></svg>`
       },
       {
         id: 'bear',
         name: 'الدب',
-        bg: 'from-stone-700 to-neutral-950',
         svg: `<svg viewBox="0 0 100 100" class="w-full h-full object-cover"><rect width="100" height="100" fill="#292524"/><circle cx="31" cy="34" r="10" fill="#78350f"/><circle cx="69" cy="34" r="10" fill="#78350f"/><circle cx="50" cy="56" r="27" fill="#78350f"/><ellipse cx="50" cy="63" rx="13" ry="10" fill="#d6d3d1"/><circle cx="41" cy="49" r="3" fill="#0c0a09"/><circle cx="59" cy="49" r="3" fill="#0c0a09"/><circle cx="50" cy="60" r="4" fill="#0c0a09"/></svg>`
       }
     ];
@@ -516,14 +510,18 @@
       myPersonalQuestionIdx: 0,
       showSecretChat: false,
       secretChatInput: '',
-      cardTargetModal: null, // { cardId }
+      cardTargetModal: null,
       halfTruthResult: null,
       showVipModal: false,
       showHostModal: false,
-      // حالة الصوت WebRTC
+      // حالة الصوت WebRTC المستقرة 100%
       micEnabled: false,
       localStream: null,
-      peers: {},
+      peers: {},       // { [peerId]: RTCPeerConnection }
+      senders: {},     // { [peerId]: RTCRtpSender }
+      iceQueues: {},   // { [peerId]: RTCIceCandidateInit[] }
+      connectedPeersCount: 0,
+      signalRef: null,
       speakingMap: {},
       tickInterval: null,
       transitionLock: false
@@ -552,14 +550,352 @@
       }
     }
 
-    // التحقق من وجود رمز غرفة في الرابط (?room=XXXX)
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('room')) {
       state.roomCodeInput = urlParams.get('room').toUpperCase();
     }
 
     // ==========================================
-    // 6. إدارة الغرفة في Firebase
+    // 6. محرك المحادثة الصوتية الجماعية (WebRTC ثنائي الاتجاه المستقر في Safari)
+    // ==========================================
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    };
+
+    function unlockAllRemoteAudios() {
+      const container = document.getElementById('remote-audios');
+      if (!container) return;
+      container.querySelectorAll('audio').forEach(a => {
+        if (a.srcObject && a.paused) {
+          a.play().catch(() => {});
+        }
+      });
+    }
+
+    function updateConnectedAudioCount() {
+      let count = 0;
+      Object.values(state.peers).forEach(pc => {
+        if (pc.connectionState === 'connected' || pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+          count++;
+        }
+      });
+      if (state.connectedPeersCount !== count) {
+        state.connectedPeersCount = count;
+        const badge = document.getElementById('voice-conn-count');
+        if (badge) badge.textContent = count;
+      }
+    }
+
+    function attachRemoteAudio(peerId, stream) {
+      const container = document.getElementById('remote-audios');
+      if (!container) return;
+      let audioEl = document.getElementById('audio-peer-' + peerId);
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.id = 'audio-peer-' + peerId;
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.setAttribute('playsinline', '');
+        audioEl.setAttribute('autoplay', '');
+        container.appendChild(audioEl);
+      }
+      audioEl.srcObject = stream;
+      audioEl.muted = false;
+      audioEl.volume = 1.0;
+      audioEl.play().catch(() => {});
+      monitorRemoteVoice(peerId, stream);
+    }
+
+    function monitorRemoteVoice(peerId, stream) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+
+        const check = () => {
+          if (!state.peers[peerId]) return;
+          analyser.getByteFrequencyData(dataArr);
+          const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
+          const speaking = avg > 15;
+          if (state.speakingMap[peerId] !== speaking) {
+            state.speakingMap[peerId] = speaking;
+            const ring = document.getElementById('avatar-ring-' + peerId);
+            if (ring) ring.classList.toggle('avatar-ring-speaking', speaking);
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      } catch (e) {}
+    }
+
+    function buildPeerConnection(peerId, isInitiator) {
+      if (state.peers[peerId]) {
+        try { state.peers[peerId].close(); } catch (e) {}
+      }
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+      state.peers[peerId] = pc;
+      state.iceQueues[peerId] = [];
+
+      // حجز قناة صوتية ثنائية الاتجاه (sendrecv) لكي يعمل في Safari سواء كان المايك مفتوحاً أو مغلقاً
+      const audioTrack = (state.micEnabled && state.localStream) ? state.localStream.getAudioTracks()[0] : null;
+      if (isInitiator) {
+        const transceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+        state.senders[peerId] = transceiver.sender;
+        if (audioTrack) {
+          transceiver.sender.replaceTrack(audioTrack).catch(() => {});
+        }
+      }
+
+      pc.ontrack = (event) => {
+        const stream = (event.streams && event.streams[0]) ? event.streams[0] : new MediaStream([event.track]);
+        attachRemoteAudio(peerId, stream);
+      };
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate && state.currentRoomCode) {
+          db.ref(`rooms/${state.currentRoomCode}/signals/${peerId}`).push({
+            from: state.myId,
+            type: 'ice',
+            candidate: {
+              candidate: event.candidate.candidate,
+              sdpMid: event.candidate.sdpMid,
+              sdpMLineIndex: event.candidate.sdpMLineIndex
+            }
+          });
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        updateConnectedAudioCount();
+      };
+      pc.onconnectionstatechange = () => {
+        updateConnectedAudioCount();
+      };
+
+      return pc;
+    }
+
+    async function initiateOfferToPeer(peerId) {
+      if (!state.currentRoomCode || peerId === state.myId) return;
+      const pc = buildPeerConnection(peerId, true);
+      try {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await db.ref(`rooms/${state.currentRoomCode}/signals/${peerId}`).push({
+          from: state.myId,
+          type: 'offer',
+          sdp: { type: offer.type, sdp: offer.sdp }
+        });
+      } catch (e) {}
+    }
+
+    function startVoiceSignaling(code) {
+      if (state.signalRef) state.signalRef.off();
+      state.signalRef = db.ref(`rooms/${code}/signals/${state.myId}`);
+      state.signalRef.on('child_added', async (snap) => {
+        const msg = snap.val();
+        snap.ref.remove();
+        if (!msg || !msg.from || msg.from === state.myId) return;
+
+        const fromId = msg.from;
+
+        if (msg.type === 'offer') {
+          const pc = buildPeerConnection(fromId, false);
+          try {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+
+            // ربط مسار المايك المحلي في نفس القناة المستقبلة
+            const audioTrack = (state.micEnabled && state.localStream) ? state.localStream.getAudioTracks()[0] : null;
+            const transceivers = pc.getTransceivers();
+            if (transceivers.length > 0) {
+              transceivers[0].direction = 'sendrecv';
+              state.senders[fromId] = transceivers[0].sender;
+              if (audioTrack) {
+                await transceivers[0].sender.replaceTrack(audioTrack);
+              }
+            } else if (audioTrack) {
+              state.senders[fromId] = pc.addTrack(audioTrack, state.localStream);
+            }
+
+            const q = state.iceQueues[fromId] || [];
+            while (q.length) {
+              await pc.addIceCandidate(new RTCIceCandidate(q.shift()));
+            }
+
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await db.ref(`rooms/${code}/signals/${fromId}`).push({
+              from: state.myId,
+              type: 'answer',
+              sdp: { type: answer.type, sdp: answer.sdp }
+            });
+          } catch (e) {}
+        } else if (msg.type === 'answer') {
+          const pc = state.peers[fromId];
+          if (pc) {
+            try {
+              await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+              const q = state.iceQueues[fromId] || [];
+              while (q.length) {
+                await pc.addIceCandidate(new RTCIceCandidate(q.shift()));
+              }
+            } catch (e) {}
+          }
+        } else if (msg.type === 'ice' && msg.candidate) {
+          const pc = state.peers[fromId];
+          if (pc && pc.remoteDescription) {
+            try {
+              await pc.addIceCandidate(new RTCIceCandidate(msg.candidate));
+            } catch (e) {}
+          } else {
+            state.iceQueues[fromId] = state.iceQueues[fromId] || [];
+            state.iceQueues[fromId].push(msg.candidate);
+          }
+        }
+      });
+    }
+
+    // ربط الصوت تلقائياً بين جميع اللاعبين في الغرفة (المعرّف الأكبر يبادر بالاتصال لمنع التصادم)
+    function syncMeshVoiceConnections() {
+      if (!state.roomData || state.roomData.mode !== 'online') return;
+      const playerIds = Object.keys(state.roomData.players || {});
+
+      // تنظيف اتصالات اللاعبين المغادرين
+      Object.keys(state.peers).forEach(pid => {
+        if (!playerIds.includes(pid)) {
+          try { state.peers[pid].close(); } catch (e) {}
+          delete state.peers[pid];
+          delete state.senders[pid];
+          const el = document.getElementById('audio-peer-' + pid);
+          if (el) el.remove();
+        }
+      });
+
+      // إنشاء اتصال ثنائي الاتجاه مع كل لاعب في الغرفة
+      playerIds.forEach(pid => {
+        if (pid !== state.myId && !state.peers[pid]) {
+          if (state.myId > pid) {
+            initiateOfferToPeer(pid);
+          }
+        }
+      });
+      updateConnectedAudioCount();
+    }
+
+    async function toggleMic(forceMute = false) {
+      if (state.roomData?.mode !== 'online') return;
+      unlockAllRemoteAudios();
+
+      if (forceMute || state.micEnabled) {
+        state.micEnabled = false;
+        // إيقاف الإرسال عبر replaceTrack(null) بدون قطع الاتصال الصوتي مع البقية
+        Object.values(state.senders).forEach(sender => {
+          if (sender) sender.replaceTrack(null).catch(() => {});
+        });
+        if (state.localStream) {
+          state.localStream.getTracks().forEach(t => t.stop());
+          state.localStream = null;
+        }
+        if (state.currentRoomCode) {
+          db.ref(`rooms/${state.currentRoomCode}/players/${state.myId}/micOn`).set(false);
+        }
+        render();
+        return;
+      }
+
+      const silence = state.roomData?.round?.cardEffects?.silence;
+      if (silence && silence.targetId === state.myId && Date.now() < silence.until) {
+        return setAlert('🤫 أنت تحت تأثير بطاقة الصمت الإجباري حالياً!');
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        state.localStream = stream;
+        state.micEnabled = true;
+        monitorLocalVoice(stream);
+
+        const audioTrack = stream.getAudioTracks()[0];
+
+        // حقن مسار المايك في جميع الاتصالات القائمة فوراً
+        const playerIds = Object.keys(state.roomData.players || {});
+        for (const pid of playerIds) {
+          if (pid === state.myId) continue;
+          if (state.senders[pid]) {
+            await state.senders[pid].replaceTrack(audioTrack).catch(() => {});
+          } else {
+            await initiateOfferToPeer(pid);
+          }
+        }
+
+        if (state.currentRoomCode) {
+          db.ref(`rooms/${state.currentRoomCode}/players/${state.myId}/micOn`).set(true);
+        }
+        render();
+      } catch (err) {
+        state.micEnabled = false;
+        setAlert('⚠️ المتصفح رفض تشغيل المايك! تأكد من السماح بالمايكروفون للموقع.');
+      }
+    }
+
+    function monitorLocalVoice(stream) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const dataArr = new Uint8Array(analyser.frequencyBinCount);
+
+        const check = () => {
+          if (!state.micEnabled || !state.localStream) return;
+          analyser.getByteFrequencyData(dataArr);
+          const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
+          const speaking = avg > 18;
+          if (state.speakingMap[state.myId] !== speaking) {
+            state.speakingMap[state.myId] = speaking;
+            const ring = document.getElementById('avatar-ring-' + state.myId);
+            if (ring) ring.classList.toggle('avatar-ring-speaking', speaking);
+          }
+          requestAnimationFrame(check);
+        };
+        check();
+      } catch (e) {}
+    }
+
+    function cleanupAudio() {
+      state.micEnabled = false;
+      if (state.localStream) {
+        state.localStream.getTracks().forEach(t => t.stop());
+        state.localStream = null;
+      }
+      if (state.signalRef) {
+        state.signalRef.off();
+        state.signalRef = null;
+      }
+      Object.keys(state.peers).forEach(pid => {
+        try { state.peers[pid].close(); } catch (e) {}
+        delete state.peers[pid];
+        delete state.senders[pid];
+      });
+      const container = document.getElementById('remote-audios');
+      if (container) container.innerHTML = '';
+      state.speakingMap = {};
+      state.connectedPeersCount = 0;
+    }
+
+    // ==========================================
+    // 7. إدارة الغرفة في Firebase
     // ==========================================
     let roomRef = null;
 
@@ -580,9 +916,9 @@
       const initialRoom = {
         code,
         hostId: state.myId,
-        mode: state.selectedMode, // 'majlis' أو 'online'
+        mode: state.selectedMode,
         locked: false,
-        status: 'lobby', // lobby | playing | voting | rogue_guess | results
+        status: 'lobby',
         settings: {
           topicId: 'food',
           enableDecoy: true,
@@ -594,6 +930,7 @@
             name,
             avatar: state.myAvatar,
             score: 0,
+            micOn: false,
             joinedAt: Date.now()
           }
         },
@@ -625,7 +962,6 @@
         return setAlert('🔒 الهوست قفل الغرفة ولا يمكن الانضمام حالياً.');
       }
 
-      // منع تكرار الصورة الرمزية داخل الغرفة
       const takenAvatars = Object.values(players)
         .filter(p => p.id !== state.myId)
         .map(p => p.avatar);
@@ -645,6 +981,7 @@
         name,
         avatar: chosenAvatar,
         score: players[state.myId]?.score || 0,
+        micOn: false,
         joinedAt: Date.now()
       });
 
@@ -657,11 +994,12 @@
       state.wasMemberInRoom = false;
       state.transitionLock = false;
 
-      // تحديث الرابط بدون إعادة تحميل
       try {
         const newUrl = window.location.pathname + '?room=' + code;
         window.history.replaceState({}, '', newUrl);
       } catch (e) {}
+
+      startVoiceSignaling(code);
 
       roomRef = db.ref('rooms/' + code);
       roomRef.on('value', (snap) => {
@@ -681,7 +1019,6 @@
         if (amIInPlayers) {
           state.wasMemberInRoom = true;
         } else if (state.wasMemberInRoom) {
-          // تم طردي فعلياً من الغرفة
           cleanupAudio();
           state.currentRoomCode = null;
           state.roomData = null;
@@ -690,13 +1027,11 @@
           return;
         }
 
-        // نقل التاج تلقائياً إذا خرج الهوست
         const playerIds = Object.keys(players);
         if (playerIds.length > 0 && !players[data.hostId] && playerIds[0] === state.myId) {
           db.ref(`rooms/${code}/hostId`).set(state.myId);
         }
 
-        // تنفيذ كتم جماعي إذا طلبه الهوست
         if (data.muteAllTimestamp && data.muteAllTimestamp !== state._lastMuteTs) {
           state._lastMuteTs = data.muteAllTimestamp;
           if (state.micEnabled && data.hostId !== state.myId) {
@@ -705,7 +1040,6 @@
           }
         }
 
-        // تنفيذ كتم الصمت الإجباري 30 ثانية إذا استُهدف اللاعب
         const activeSilence = data.round?.cardEffects?.silence;
         if (activeSilence && activeSilence.targetId === state.myId && Date.now() < activeSilence.until) {
           if (state.micEnabled) {
@@ -713,7 +1047,6 @@
           }
         }
 
-        // إعادة ضبط بعض حالات الجولة المحلية عند بدء جولة جديدة
         if (state.roomData?.round?.roundId !== data.round?.roundId) {
           state.showSecretCard = false;
           state.myPersonalQuestionIdx = 0;
@@ -723,6 +1056,7 @@
         }
 
         state.roomData = data;
+        syncMeshVoiceConnections();
         setupTimerLoop();
         render();
       });
@@ -744,12 +1078,13 @@
 
       if (code) {
         await db.ref(`rooms/${code}/players/${state.myId}`).remove();
+        await db.ref(`rooms/${code}/signals/${state.myId}`).remove();
       }
       render();
     }
 
     // ==========================================
-    // 7. صلاحيات الهوست وإدارة الجولات
+    // 8. صلاحيات الهوست وإدارة الجولات
     // ==========================================
     function isHost() {
       return state.roomData && state.roomData.hostId === state.myId;
@@ -816,22 +1151,18 @@
       const topicId = state.roomData.settings?.topicId || 'food';
       const topic = TOPICS.find(t => t.id === topicId) || TOPICS[0];
 
-      // اختيار الكلمة السرية + 7 كلمات تمويه للشارد
       const shuffledWords = [...topic.words].sort(() => Math.random() - 0.5);
       const secretWord = shuffledWords[0];
       const guessOptions = shuffledWords.slice(0, 8).sort(() => Math.random() - 0.5);
 
-      // توزيع الأدوار (الشارد + المشتّت إن كان مفعلاً والعدد >= 4)
       const shuffledPlayers = [...playersList].sort(() => Math.random() - 0.5);
       const rogueId = shuffledPlayers[0].id;
       const enableDecoy = state.roomData.settings?.enableDecoy && playersList.length >= 4;
       const decoyId = enableDecoy ? shuffledPlayers[1].id : null;
 
-      // اختيار لاعب واحد عشوائياً ليحصل على بطاقة قوة خاصة في هذه الجولة
       const cardHolderPlayer = shuffledPlayers[Math.floor(Math.random() * shuffledPlayers.length)];
       const randomCard = POWER_CARDS[Math.floor(Math.random() * POWER_CARDS.length)];
 
-      // إذا كانت البطاقة "حذف خيارين / كشف حرف"
       let eliminatedOptions = [];
       let revealedLetter = '';
       if (randomCard.id === 'hint_or_elim') {
@@ -900,13 +1231,10 @@
       const immunityActive = powerCard.used && powerCard.cardId === 'immunity';
       const doubleVoteActive = powerCard.used && powerCard.cardId === 'double_vote';
 
-      // حساب الأصوات مع مراعاة الصوت المزدوج والحصانة
       const tally = {};
       players.forEach(p => { tally[p.id] = 0; });
       Object.entries(votes).forEach(([voterId, targetId]) => {
-        if (immunityActive && targetId === powerCard.holderId) {
-          return; // محمي ببطاقة الحصانة
-        }
+        if (immunityActive && targetId === powerCard.holderId) return;
         const weight = (doubleVoteActive && voterId === powerCard.holderId) ? 2 : 1;
         tally[targetId] = (tally[targetId] || 0) + weight;
       });
@@ -922,7 +1250,6 @@
 
       const caughtRogue = (maxVotes > 0 && mostVotedId === round.rogueId);
 
-      // الانتقال لمرحلة تخمين الشارد للكلمة لمدة 25 ثانية
       await db.ref(`rooms/${state.currentRoomCode}`).update({
         status: 'rogue_guess',
         'round/tally': tally,
@@ -935,7 +1262,6 @@
     async function submitRogueGuess(word) {
       if (!state.currentRoomCode || !state.roomData?.round) return;
       const round = state.roomData.round;
-      // التأكد الصارم أن الشارد الحقيقي فقط هو من يرسل التخمين
       if (state.myId !== round.rogueId) return;
       if (state.transitionLock) return;
       state.transitionLock = true;
@@ -960,7 +1286,6 @@
         'round/rogueGuess': guessedWord || '__TIMEOUT__'
       };
 
-      // احتساب النقاط العادلة
       Object.keys(players).forEach(pid => {
         let add = 0;
         if (pid === rogueId) {
@@ -969,7 +1294,6 @@
         } else if (decoyId && pid === decoyId) {
           if (!caughtRogue) add += 100;
         } else {
-          // لاعب بريء
           if (votes[pid] === rogueId) add += 100;
           if (caughtRogue && !rogueGuessedRight) add += 50;
         }
@@ -980,7 +1304,7 @@
     }
 
     // ==========================================
-    // 8. تفعيل بطاقات القوى الخاصة
+    // 9. تفعيل بطاقات القوى الخاصة
     // ==========================================
     async function activatePowerCard(targetId = null) {
       if (!state.currentRoomCode || !state.roomData?.round?.powerCard) return;
@@ -1035,7 +1359,7 @@
     }
 
     // ==========================================
-    // 9. القناة الكتابية السرية بين الشارد والمشتّت
+    // 10. القناة الكتابية السرية بين الشارد والمشتّت
     // ==========================================
     async function sendSecretChat(textMsg = null) {
       if (!state.currentRoomCode || !state.roomData?.round) return;
@@ -1056,7 +1380,7 @@
     }
 
     // ==========================================
-    // 10. حلقة المؤقت التلقائية (تمنع أي تعليق في كل المراحل)
+    // 11. حلقة المؤقت التلقائية
     // ==========================================
     function setupTimerLoop() {
       if (state.tickInterval) return;
@@ -1078,7 +1402,6 @@
             finalizeVotingToRogueGuess();
           }
         } else if (data.status === 'rogue_guess' && round?.guessEndsAt) {
-          // الانتقال الإجباري للنتائج عند انتهاء وقت الشارد (من جهة الشارد أو الهوست)
           if (now >= round.guessEndsAt) {
             if (state.myId === round.rogueId || isHost()) {
               if (!state.transitionLock) {
@@ -1089,7 +1412,6 @@
           }
         }
 
-        // تحديث عدّاد الثواني في الواجهة بدون إعادة بناء الإدخالات
         const timerEl = document.getElementById('live-timer');
         if (timerEl && round) {
           let targetTs = 0;
@@ -1103,78 +1425,7 @@
     }
 
     // ==========================================
-    // 11. الصوت الشبكي WebRTC (معزول عن حالة الغرفة لمنع تعليق سفاري)
-    // ==========================================
-    async function toggleMic(forceMute = false) {
-      if (state.roomData?.mode !== 'online') return;
-
-      if (forceMute || state.micEnabled) {
-        state.micEnabled = false;
-        if (state.localStream) {
-          state.localStream.getTracks().forEach(t => t.stop());
-          state.localStream = null;
-        }
-        render();
-        return;
-      }
-
-      // منع فتح المايك أثناء عقوبة الصمت الإجباري
-      const silence = state.roomData?.round?.cardEffects?.silence;
-      if (silence && silence.targetId === state.myId && Date.now() < silence.until) {
-        return setAlert('🤫 أنت تحت تأثير بطاقة الصمت الإجباري حالياً!');
-      }
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        state.localStream = stream;
-        state.micEnabled = true;
-        monitorLocalVoice(stream);
-        render();
-      } catch (err) {
-        state.micEnabled = false;
-        setAlert('تعذر تشغيل المايكروفون؛ تأكد من السماح بالمايك في إعدادات المتصفح.');
-      }
-    }
-
-    function monitorLocalVoice(stream) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioCtx();
-        const src = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        src.connect(analyser);
-        const dataArr = new Uint8Array(analyser.frequencyBinCount);
-
-        const check = () => {
-          if (!state.micEnabled || !state.localStream) return;
-          analyser.getByteFrequencyData(dataArr);
-          const avg = dataArr.reduce((a, b) => a + b, 0) / dataArr.length;
-          const speaking = avg > 22;
-          if (state.speakingMap[state.myId] !== speaking) {
-            state.speakingMap[state.myId] = speaking;
-            const ring = document.getElementById('avatar-ring-' + state.myId);
-            if (ring) {
-              ring.classList.toggle('avatar-ring-speaking', speaking);
-            }
-          }
-          requestAnimationFrame(check);
-        };
-        check();
-      } catch (e) {}
-    }
-
-    function cleanupAudio() {
-      state.micEnabled = false;
-      if (state.localStream) {
-        state.localStream.getTracks().forEach(t => t.stop());
-        state.localStream = null;
-      }
-      state.speakingMap = {};
-    }
-
-    // ==========================================
-    // 12. تفعيل كود VIP
+    // 12. تفعيل كود VIP ودوال مساعدة
     // ==========================================
     function activateVipCode() {
       const code = state.vipCodeInput.trim().toUpperCase();
@@ -1189,9 +1440,6 @@
       }
     }
 
-    // ==========================================
-    // 13. دوال مساعدة للواجهة
-    // ==========================================
     function getAvatarSvg(id) {
       const found = AVATARS.find(a => a.id === id) || AVATARS[0];
       return found.svg;
@@ -1210,7 +1458,7 @@
     }
 
     // ==========================================
-    // 14. بناء الواجهة الكاملة (Render)
+    // 13. بناء الواجهة الكاملة (Render)
     // ==========================================
     function render() {
       const app = document.getElementById('app');
@@ -1245,7 +1493,6 @@
         ` : ''}
       `;
 
-      // الشاشة الرئيسية (قبل دخول الغرفة)
       if (!state.currentRoomCode || !state.roomData) {
         app.innerHTML = `
           ${topBar}
@@ -1256,7 +1503,6 @@
                 <p class="text-xs opacity-70 mt-1">اختر شخصيتك واسمك، وحدد طريقة اللعب</p>
               </div>
 
-              <!-- اختيار الصورة الرمزية -->
               <label class="block text-xs font-bold mb-2 opacity-80">اختر صورتك الرمزية (اضغط لسماع الصوت):</label>
               <div class="grid grid-cols-4 gap-2.5 mb-4">
                 ${AVATARS.map(av => {
@@ -1271,14 +1517,12 @@
                 }).join('')}
               </div>
 
-              <!-- إدخال الاسم -->
               <label class="block text-xs font-bold mb-1.5 opacity-80">اسمك في اللعبة:</label>
               <input type="text" maxlength="16" placeholder="اكتب اسمك هنا..."
                 value="${state.myName}"
                 oninput="state.myName = this.value"
                 class="w-full px-4 py-3 rounded-2xl input-surface font-bold text-sm mb-4 focus:outline-none focus:border-emerald-500" />
 
-              <!-- اختيار نمط الغرفة -->
               <label class="block text-xs font-bold mb-2 opacity-80">اختر نمط الغرفة عند الإنشاء:</label>
               <div class="space-y-2 mb-4">
                 <button onclick="state.selectedMode='majlis'; render();"
@@ -1309,7 +1553,6 @@
               </button>
             </div>
 
-            <!-- الانضمام لغرفة -->
             <div class="mt-5 pt-4 border-t border-white/10">
               <div class="text-center text-xs opacity-70 mb-2.5">أو ادخل غرفة أخوياك</div>
               <div class="flex gap-2">
@@ -1328,47 +1571,53 @@
         return;
       }
 
-      // داخل الغرفة (Lobby / Playing / Voting / Rogue Guess / Results)
       const data = state.roomData;
       const playersList = Object.values(data.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
       const host = isHost();
       const round = data.round || null;
 
-      // شريط معلومات الغرفة العلوي
       const roomHeader = `
-        <div class="card-surface rounded-2xl p-3 mb-3 flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-xs tracking-wider">
-              #${data.code}
-            </span>
-            <span class="text-[11px] font-bold opacity-80">
-              ${data.mode === 'online' ? '🎙️ أونلاين صوتي' : '🏠 وضع المجلس'}
-            </span>
+        <div class="card-surface rounded-2xl p-3 mb-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-xs tracking-wider">
+                #${data.code}
+              </span>
+              <span class="text-[11px] font-bold opacity-80">
+                ${data.mode === 'online' ? '🎙️ أونلاين' : '🏠 المجلس'}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${data.mode === 'online' ? `
+                <button onclick="toggleMic()" class="px-3 py-1.5 rounded-xl text-xs font-black ${state.micEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'}">
+                  ${state.micEnabled ? '🎙️ المايك شغال' : '🔇 افتح المايك'}
+                </button>
+              ` : ''}
+              ${host ? `
+                <button onclick="state.showHostModal = true; render();" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-black">
+                  👑 الهوست
+                </button>
+              ` : ''}
+              <button onclick="leaveRoom()" class="px-2.5 py-1.5 rounded-xl elevated-surface text-xs font-bold text-rose-400">
+                خروج
+              </button>
+            </div>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            ${data.mode === 'online' ? `
-              <button onclick="toggleMic()" class="px-3 py-1.5 rounded-xl text-xs font-black ${state.micEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'}">
-                ${state.micEnabled ? '🎙️ المايك مفتوح' : '🔇 افتح المايك'}
+          ${data.mode === 'online' && playersList.length > 1 ? `
+            <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
+              <span class="opacity-75">الاتصال الصوتي المباشر: <strong id="voice-conn-count" class="text-emerald-400">${state.connectedPeersCount}</strong> / ${playersList.length - 1}</span>
+              <button onclick="unlockAllRemoteAudios(); setAlert('🔊 تم تنشيط السماعة للاستماع لجميع اللاعبين.');" class="text-amber-400 font-bold underline">
+                🔊 تنشيط السماعة
               </button>
-            ` : ''}
-            ${host ? `
-              <button onclick="state.showHostModal = true; render();" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-black">
-                👑 الهوست
-              </button>
-            ` : ''}
-            <button onclick="leaveRoom()" class="px-2.5 py-1.5 rounded-xl elevated-surface text-xs font-bold text-rose-400">
-              خروج
-            </button>
-          </div>
+            </div>
+          ` : ''}
         </div>
       `;
 
       let screenBody = '';
 
-      // ------------------------------------------
-      // أ) صالة الانتظار (Lobby)
-      // ------------------------------------------
       if (data.status === 'lobby') {
         const takenAvatars = playersList.filter(p => p.id !== state.myId).map(p => p.avatar);
 
@@ -1384,7 +1633,6 @@
               </button>
             </div>
 
-            <!-- تغيير الصورة الرمزية بدون تكرار -->
             <div class="mb-3 p-2.5 rounded-2xl elevated-surface">
               <div class="text-[11px] font-bold opacity-80 mb-2">صورتك الرمزية (لا يمكن تكرار نفس الصورة داخل الغرفة):</div>
               <div class="grid grid-cols-4 gap-2">
@@ -1402,7 +1650,6 @@
               </div>
             </div>
 
-            <!-- قائمة اللاعبين -->
             <div class="space-y-2 mb-4">
               ${playersList.map(p => `
                 <div class="flex items-center justify-between p-2.5 rounded-2xl elevated-surface">
@@ -1414,6 +1661,7 @@
                       <div class="text-xs font-black flex items-center gap-1.5">
                         ${p.name}
                         ${p.id === data.hostId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">👑 هوست</span>' : ''}
+                        ${p.micOn && data.mode === 'online' ? '<span class="text-[10px] text-emerald-400">🎙️</span>' : ''}
                         ${p.id === state.myId ? '<span class="text-[10px] opacity-60">(أنت)</span>' : ''}
                       </div>
                       <div class="text-[11px] opacity-70">النقاط: ${p.score || 0}</div>
@@ -1428,7 +1676,6 @@
               `).join('')}
             </div>
 
-            <!-- إعدادات الجولة (تظهر للهوست للتحكم وللجميع للمشاهدة) -->
             <div class="pt-3 border-t border-white/10 space-y-3">
               <div>
                 <label class="block text-xs font-bold mb-1.5 opacity-80">اختر موضوع الجولة:</label>
@@ -1447,7 +1694,6 @@
                 </div>
               </div>
 
-              <!-- خيار المشتت ووقت النقاش -->
               <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface">
                 <div>
                   <div class="text-xs font-black">🎭 تفعيل دور «المشتّت»</div>
@@ -1473,9 +1719,6 @@
         `;
       }
 
-      // ------------------------------------------
-      // ب) مرحلة اللعب والنقاش (Playing)
-      // ------------------------------------------
       else if (data.status === 'playing' && round) {
         const amIRogue = state.myId === round.rogueId;
         const amIDecoy = Boolean(round.decoyId && state.myId === round.decoyId);
@@ -1483,23 +1726,19 @@
         const decoyPlayer = round.decoyId ? data.players?.[round.decoyId] : null;
         const topic = TOPICS.find(t => t.id === round.topicId) || TOPICS[0];
 
-        // الأسئلة الشخصية الخاصة باللاعب فقط (لا تظهر للبقية)
         const personalQuestionsList = amIRogue ? topic.rogueQuestions : topic.innocentQuestions;
         const myCurrentQuestion = personalQuestionsList[state.myPersonalQuestionIdx % personalQuestionsList.length];
 
-        // بطاقة القوى الخاصة (هل أنا حامل البطاقة؟)
         const pc = round.powerCard || {};
         const amICardHolder = pc.holderId === state.myId;
         const myCard = amICardHolder ? POWER_CARDS.find(c => c.id === pc.cardId) : null;
 
-        // التنبيهات النشطة من البطاقات
         const yesNoEffect = round.cardEffects?.yesNo;
         const silenceEffect = round.cardEffects?.silence;
         const redirectEffect = round.cardEffects?.redirect;
         const now = Date.now();
 
         screenBody = `
-          <!-- شريط المؤقت والموضوع -->
           <div class="card-surface rounded-2xl p-3.5 mb-3 flex items-center justify-between">
             <div>
               <div class="text-[11px] opacity-70">الموضوع الحالي</div>
@@ -1516,7 +1755,6 @@
             ` : ''}
           </div>
 
-          <!-- إشعارات تأثيرات البطاقات النشطة -->
           ${yesNoEffect && now < yesNoEffect.until ? `
             <div class="mb-3 p-3 rounded-2xl bg-rose-600/25 border border-rose-500 text-center">
               <div class="text-xs font-black text-rose-300">⚡ بطاقة «نعم أو لا فقط» مفعّلة على: ${data.players?.[yesNoEffect.targetId]?.name || ''}</div>
@@ -1537,7 +1775,6 @@
             </div>
           ` : ''}
 
-          <!-- البطاقة السرية لدور اللاعب -->
           <div class="card-surface rounded-3xl p-4 mb-3">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-black opacity-80">بطاقتك السرية (لا توريها أحد):</span>
@@ -1569,7 +1806,6 @@
               </button>
             `}
 
-            <!-- اقتراح سؤال شخصي سري خاص بك فقط (لا يظهر لبقية اللاعبين) -->
             <div class="mt-3 p-3 rounded-2xl elevated-surface border border-white/10">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-[11px] font-black text-sky-400">💡 اقتراح سؤال سري لك وحدك:</span>
@@ -1581,7 +1817,6 @@
             </div>
           </div>
 
-          <!-- بطاقة القوة الخاصة (تظهر فقط للاعب الوحيد الذي حصل عليها في هذه الجولة) -->
           ${amICardHolder && myCard ? `
             <div class="rounded-3xl p-4 mb-3 bg-gradient-to-br ${myCard.color} text-white shadow-xl border border-white/20">
               <div class="flex items-center justify-between mb-1">
@@ -1614,7 +1849,6 @@
             </div>
           ` : ''}
 
-          <!-- قائمة اللاعبين في الجولة -->
           <div class="card-surface rounded-3xl p-4">
             <div class="text-xs font-black opacity-80 mb-2.5">اللاعبون في النقاش:</div>
             <div class="grid grid-cols-2 gap-2">
@@ -1624,7 +1858,7 @@
                     <div id="avatar-ring-${p.id}" class="w-9 h-9 rounded-full overflow-hidden shrink-0 ${state.speakingMap[p.id] ? 'avatar-ring-speaking' : ''}">
                       ${getAvatarSvg(p.avatar)}
                     </div>
-                    <span class="text-xs font-bold truncate">${p.name}</span>
+                    <span class="text-xs font-bold truncate">${p.name} ${p.micOn && data.mode === 'online' ? '🎙️' : ''}</span>
                   </div>
                   ${host && p.id !== state.myId ? `
                     <button onclick="kickPlayer('${p.id}')" class="text-[10px] text-rose-400 font-bold px-1.5">طرد</button>
@@ -1634,14 +1868,10 @@
             </div>
           </div>
 
-          <!-- زر القناة السرية للشارد والمشتت فقط -->
           ${(amIRogue || amIDecoy) && decoyPlayer ? renderSecretChatWidget(round) : ''}
         `;
       }
 
-      // ------------------------------------------
-      // ج) مرحلة التصويت (Voting)
-      // ------------------------------------------
       else if (data.status === 'voting' && round) {
         const myVote = round.votes?.[state.myId] || null;
         const votesCount = Object.keys(round.votes || {}).length;
@@ -1684,9 +1914,6 @@
         `;
       }
 
-      // ------------------------------------------
-      // د) مرحلة تخمين الشارد للكلمة (محصورة 100% على الشارد الحقيقي فقط)
-      // ------------------------------------------
       else if (data.status === 'rogue_guess' && round) {
         const amIRogue = (state.myId === round.rogueId);
         const roguePlayer = data.players?.[round.rogueId];
@@ -1746,9 +1973,6 @@
         `;
       }
 
-      // ------------------------------------------
-      // هـ) شاشة النتائج والنقاط (Results)
-      // ------------------------------------------
       else if (data.status === 'results' && round) {
         const roguePlayer = data.players?.[round.rogueId];
         const decoyPlayer = round.decoyId ? data.players?.[round.decoyId] : null;
@@ -1811,7 +2035,6 @@
       `;
     }
 
-    // نافذة اختيار هدف البطاقة الخاصة
     function renderCardTargetModal() {
       if (!state.cardTargetModal || !state.roomData?.players) return '';
       const players = Object.values(state.roomData.players).filter(p => p.id !== state.myId);
@@ -1838,7 +2061,6 @@
       `;
     }
 
-    // القناة الكتابية السرية بين الشارد والمشتت
     function renderSecretChatWidget(round) {
       const msgs = Object.values(round.secretChat || {}).sort((a, b) => a.ts - b.ts);
       if (!state.showSecretChat) {
@@ -1888,7 +2110,6 @@
       `;
     }
 
-    // لوحة تحكم الهوست
     function renderHostModal() {
       if (!state.showHostModal || !isHost() || !state.roomData) return '';
       const players = Object.values(state.roomData.players || {});
@@ -1931,7 +2152,6 @@
       `;
     }
 
-    // نافذة تفعيل VIP
     function renderVipModal() {
       if (!state.showVipModal) return '';
       return `
@@ -1956,7 +2176,6 @@
       `;
     }
 
-    // التشغيل الأولي للواجهة
     render();
   </script>
 </body>
