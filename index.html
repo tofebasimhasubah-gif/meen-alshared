@@ -517,14 +517,14 @@
       // حالة الصوت WebRTC المستقرة 100%
       micEnabled: false,
       localStream: null,
-      peers: {},       // { [peerId]: RTCPeerConnection }
-      senders: {},     // { [peerId]: RTCRtpSender }
-      iceQueues: {},   // { [peerId]: RTCIceCandidateInit[] }
+      peers: {},
+      senders: {},
+      iceQueues: {},
       connectedPeersCount: 0,
       signalRef: null,
       speakingMap: {},
       tickInterval: null,
-      transitionLock: false
+      lastPhaseKey: ''
     };
 
     localStorage.setItem('shard_uid', state.myId);
@@ -645,7 +645,6 @@
       state.peers[peerId] = pc;
       state.iceQueues[peerId] = [];
 
-      // حجز قناة صوتية ثنائية الاتجاه (sendrecv) لكي يعمل في Safari سواء كان المايك مفتوحاً أو مغلقاً
       const audioTrack = (state.micEnabled && state.localStream) ? state.localStream.getAudioTracks()[0] : null;
       if (isInitiator) {
         const transceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
@@ -713,7 +712,6 @@
           try {
             await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
 
-            // ربط مسار المايك المحلي في نفس القناة المستقبلة
             const audioTrack = (state.micEnabled && state.localStream) ? state.localStream.getAudioTracks()[0] : null;
             const transceivers = pc.getTransceivers();
             if (transceivers.length > 0) {
@@ -764,12 +762,10 @@
       });
     }
 
-    // ربط الصوت تلقائياً بين جميع اللاعبين في الغرفة (المعرّف الأكبر يبادر بالاتصال لمنع التصادم)
     function syncMeshVoiceConnections() {
       if (!state.roomData || state.roomData.mode !== 'online') return;
       const playerIds = Object.keys(state.roomData.players || {});
 
-      // تنظيف اتصالات اللاعبين المغادرين
       Object.keys(state.peers).forEach(pid => {
         if (!playerIds.includes(pid)) {
           try { state.peers[pid].close(); } catch (e) {}
@@ -780,7 +776,6 @@
         }
       });
 
-      // إنشاء اتصال ثنائي الاتجاه مع كل لاعب في الغرفة
       playerIds.forEach(pid => {
         if (pid !== state.myId && !state.peers[pid]) {
           if (state.myId > pid) {
@@ -797,7 +792,6 @@
 
       if (forceMute || state.micEnabled) {
         state.micEnabled = false;
-        // إيقاف الإرسال عبر replaceTrack(null) بدون قطع الاتصال الصوتي مع البقية
         Object.values(state.senders).forEach(sender => {
           if (sender) sender.replaceTrack(null).catch(() => {});
         });
@@ -825,7 +819,6 @@
 
         const audioTrack = stream.getAudioTracks()[0];
 
-        // حقن مسار المايك في جميع الاتصالات القائمة فوراً
         const playerIds = Object.keys(state.roomData.players || {});
         for (const pid of playerIds) {
           if (pid === state.myId) continue;
@@ -992,7 +985,7 @@
       if (roomRef) roomRef.off();
       state.currentRoomCode = code;
       state.wasMemberInRoom = false;
-      state.transitionLock = false;
+      state.lastPhaseKey = '';
 
       try {
         const newUrl = window.location.pathname + '?room=' + code;
@@ -1052,7 +1045,6 @@
           state.myPersonalQuestionIdx = 0;
           state.halfTruthResult = null;
           state.cardTargetModal = null;
-          state.transitionLock = false;
         }
 
         state.roomData = data;
@@ -1084,7 +1076,7 @@
     }
 
     // ==========================================
-    // 8. صلاحيات الهوست وإدارة الجولات
+    // 8. صلاحيات الهوست وإدارة الجولات (بدون أي تعليق في الانتقالات)
     // ==========================================
     function isHost() {
       return state.roomData && state.roomData.hostId === state.myId;
@@ -1160,6 +1152,7 @@
       const enableDecoy = state.roomData.settings?.enableDecoy && playersList.length >= 4;
       const decoyId = enableDecoy ? shuffledPlayers[1].id : null;
 
+      // اختيار لاعب واحد عشوائياً ليحصل على بطاقة قوة خاصة في هذه الجولة
       const cardHolderPlayer = shuffledPlayers[Math.floor(Math.random() * shuffledPlayers.length)];
       const randomCard = POWER_CARDS[Math.floor(Math.random() * POWER_CARDS.length)];
 
@@ -1205,8 +1198,7 @@
 
     async function forceStartVoting() {
       if (!state.currentRoomCode || !state.roomData?.round) return;
-      if (state.transitionLock) return;
-      state.transitionLock = true;
+      if (state.roomData.status !== 'playing') return;
       await db.ref(`rooms/${state.currentRoomCode}`).update({
         status: 'voting',
         'round/votingEndsAt': Date.now() + 45000
@@ -1221,8 +1213,7 @@
 
     async function finalizeVotingToRogueGuess() {
       if (!state.currentRoomCode || !state.roomData?.round) return;
-      if (state.transitionLock) return;
-      state.transitionLock = true;
+      if (state.roomData.status !== 'voting') return;
 
       const round = state.roomData.round;
       const players = Object.values(state.roomData.players || {});
@@ -1263,8 +1254,7 @@
       if (!state.currentRoomCode || !state.roomData?.round) return;
       const round = state.roomData.round;
       if (state.myId !== round.rogueId) return;
-      if (state.transitionLock) return;
-      state.transitionLock = true;
+      if (state.roomData.status !== 'rogue_guess') return;
 
       await calculateAndShowResults(word);
     }
@@ -1380,7 +1370,7 @@
     }
 
     // ==========================================
-    // 11. حلقة المؤقت التلقائية
+    // 11. حلقة المؤقت التلقائية (تمنع أي تعليق نهائياً)
     // ==========================================
     function setupTimerLoop() {
       if (state.tickInterval) return;
@@ -1388,32 +1378,32 @@
         if (!state.roomData || !state.currentRoomCode) return;
         const data = state.roomData;
         const round = data.round;
+        if (!round) return;
         const now = Date.now();
+        const phaseKey = `${round.roundId}_${data.status}`;
 
-        if (data.status === 'playing' && round?.endsAt) {
-          if (now >= round.endsAt && isHost()) {
+        if (data.status === 'playing' && round.endsAt) {
+          if (now >= round.endsAt && isHost() && state.lastPhaseKey !== phaseKey) {
+            state.lastPhaseKey = phaseKey;
             forceStartVoting();
           }
-        } else if (data.status === 'voting' && round) {
+        } else if (data.status === 'voting') {
           const playersCount = Object.keys(data.players || {}).length;
           const votesCount = Object.keys(round.votes || {}).length;
           const timeUp = round.votingEndsAt && now >= round.votingEndsAt;
-          if ((votesCount >= playersCount || timeUp) && isHost()) {
+          if ((votesCount >= playersCount || timeUp) && isHost() && state.lastPhaseKey !== phaseKey) {
+            state.lastPhaseKey = phaseKey;
             finalizeVotingToRogueGuess();
           }
-        } else if (data.status === 'rogue_guess' && round?.guessEndsAt) {
-          if (now >= round.guessEndsAt) {
-            if (state.myId === round.rogueId || isHost()) {
-              if (!state.transitionLock) {
-                state.transitionLock = true;
-                calculateAndShowResults(null);
-              }
-            }
+        } else if (data.status === 'rogue_guess' && round.guessEndsAt) {
+          if (now >= round.guessEndsAt && (state.myId === round.rogueId || isHost()) && state.lastPhaseKey !== phaseKey) {
+            state.lastPhaseKey = phaseKey;
+            calculateAndShowResults(null);
           }
         }
 
         const timerEl = document.getElementById('live-timer');
-        if (timerEl && round) {
+        if (timerEl) {
           let targetTs = 0;
           if (data.status === 'playing') targetTs = round.endsAt || 0;
           else if (data.status === 'voting') targetTs = round.votingEndsAt || 0;
@@ -1421,7 +1411,7 @@
           const left = Math.max(0, Math.ceil((targetTs - now) / 1000));
           timerEl.textContent = left + ' ث';
         }
-      }, 800);
+      }, 750);
     }
 
     // ==========================================
