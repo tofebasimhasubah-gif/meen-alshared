@@ -16,7 +16,7 @@
   <style>
     :root {
       --bg-page: #0a0f1d;
-      --bg-card: rgba(17, 25, 44, 0.94);
+      --bg-card: rgba(17, 25, 44, 0.95);
       --bg-elevated: #19243e;
       --bg-input: #0d1527;
       --text-main: #f8fafc;
@@ -29,12 +29,12 @@
 
     html[data-theme="light"] {
       --bg-page: #f1f5f9;
-      --bg-card: rgba(255, 255, 255, 0.97);
+      --bg-card: rgba(255, 255, 255, 0.98);
       --bg-elevated: #e2e8f0;
       --bg-input: #ffffff;
       --text-main: #0f172a;
       --text-muted: #475569;
-      --border-subtle: rgba(15, 23, 42, 0.12);
+      --border-subtle: rgba(15, 23, 42, 0.14);
       --emerald-accent: #059669;
       --gold-accent: #d97706;
       --shadow-card: 0 10px 25px -6px rgba(15, 23, 42, 0.1);
@@ -121,7 +121,7 @@
     const db = firebase.database();
 
     // ==========================================
-    // 2. بورتريهات الحيوانات الـ 8 + مولد الأصوات الناعمة
+    // 2. بورتريهات الحيوانات الـ 8 + مولد أصوات واقعي مميز لكل حيوان
     // ==========================================
     const AVATARS = [
       {
@@ -171,29 +171,65 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(ctx.destination);
         const now = ctx.currentTime;
-        gain.gain.setValueAtTime(0.08, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
 
-        if (id === 'lion' || id === 'bear' || id === 'tiger') {
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(140, now);
-          osc.frequency.exponentialRampToValueAtTime(75, now + 0.35);
-        } else if (id === 'falcon' || id === 'owl') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(920, now);
-          osc.frequency.exponentialRampToValueAtTime(620, now + 0.3);
-        } else {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(340, now);
-          osc.frequency.exponentialRampToValueAtTime(480, now + 0.25);
+        const playTone = (type, f1, f2, f3, dur, vol = 0.14, delay = 0) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1400, now + delay);
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now + delay);
+          osc.frequency.linearRampToValueAtTime(f2, now + delay + dur * 0.45);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(30, f3), now + delay + dur);
+
+          gain.gain.setValueAtTime(0.001, now + delay);
+          gain.gain.linearRampToValueAtTime(vol, now + delay + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + delay);
+          osc.stop(now + delay + dur + 0.02);
+        };
+
+        switch (id) {
+          case 'lion': // زئير عميق مهيب
+            playTone('sawtooth', 135, 165, 62, 0.65, 0.18, 0);
+            playTone('triangle', 90, 110, 48, 0.65, 0.14, 0.03);
+            break;
+          case 'falcon': // صيحة صقر حادة
+            playTone('sine', 1650, 1300, 720, 0.42, 0.13, 0);
+            playTone('triangle', 1450, 980, 620, 0.35, 0.08, 0.08);
+            break;
+          case 'wolf': // عواء ذئب طويل متصاعد ثم نازل
+            playTone('sine', 290, 540, 340, 0.78, 0.15, 0);
+            playTone('triangle', 580, 1080, 680, 0.75, 0.05, 0.02);
+            break;
+          case 'tiger': // زمجرة نمر متقطعة
+            playTone('sawtooth', 180, 125, 78, 0.25, 0.15, 0);
+            playTone('sawtooth', 165, 110, 68, 0.32, 0.16, 0.22);
+            break;
+          case 'horse': // صهيل خيل متموج
+            playTone('sawtooth', 520, 680, 310, 0.16, 0.11, 0);
+            playTone('sawtooth', 620, 480, 260, 0.16, 0.11, 0.14);
+            playTone('sawtooth', 540, 390, 210, 0.24, 0.10, 0.28);
+            break;
+          case 'owl': // هو هو البومة الليلية
+            playTone('sine', 410, 390, 360, 0.22, 0.15, 0);
+            playTone('sine', 420, 385, 330, 0.34, 0.15, 0.28);
+            break;
+          case 'fox': // نباح ثعلب سريع مزدوج
+            playTone('triangle', 680, 880, 440, 0.14, 0.13, 0);
+            playTone('triangle', 740, 920, 420, 0.16, 0.13, 0.18);
+            break;
+          case 'bear': // هدير دب ثقيل
+            playTone('sawtooth', 95, 115, 45, 0.6, 0.20, 0);
+            break;
         }
-        osc.start(now);
-        osc.stop(now + 0.36);
       } catch (e) {}
     }
 
@@ -427,13 +463,14 @@
     ];
 
     // ==========================================
-    // 4. نظام بطاقات القوى الخاصة الـ 7 (بطاقة واحدة عشوائية كل جولة)
+    // 4. نظام بطاقات القوى الخاصة الـ 7 (توزيع ذكي حسب الدور)
     // ==========================================
     const POWER_CARDS = [
       {
         id: 'yes_no',
         title: 'نعم أو لا فقط',
         badge: 'إلزام إجابة',
+        roleScope: 'all', // للجميع
         color: 'from-rose-600 to-red-900',
         desc: 'اختر لاعباً قبل سؤاله؛ يُجبر على الإجابة بـ "نعم" أو "لا" فقط بدون أي شرح!',
         needsTarget: true
@@ -442,6 +479,7 @@
         id: 'redirect_q',
         title: 'تحويل السؤال',
         badge: 'درع التهرب',
+        roleScope: 'all', // للجميع
         color: 'from-amber-500 to-orange-800',
         desc: 'إذا وجه لك أحد سؤالاً صعباً، فعّلها واختر لاعباً آخر ليجاوب بدالك فوراً!',
         needsTarget: true
@@ -450,6 +488,7 @@
         id: 'immunity',
         title: 'حصانة البراءة',
         badge: 'حماية من التصويت',
+        roleScope: 'all', // للجميع
         color: 'from-emerald-500 to-teal-900',
         desc: 'تحميك من الطرد بالتصويت في هذه الجولة؛ تنكشف حصانتك لحظة إعلان النتائج!',
         needsTarget: false
@@ -458,6 +497,7 @@
         id: 'double_vote',
         title: 'الصوت المزدوج (x2)',
         badge: 'تأثير حاسم',
+        roleScope: 'all', // للجميع
         color: 'from-purple-600 to-indigo-950',
         desc: 'صوتك في مرحلة التصويت يُحتسب بصوتين بدل صوت واحد ويقلب النتيجة!',
         needsTarget: false
@@ -465,25 +505,28 @@
       {
         id: 'half_truth',
         title: 'نصف الحقيقة',
-        badge: 'تحقيق سري',
+        badge: 'تحقيق سري للأبرياء',
+        roleScope: 'innocent_only', // للأبرياء فقط (لا تطلع للشارد ولا للمشتّت)
         color: 'from-sky-500 to-blue-900',
         desc: 'اختر لاعباً سرّاً؛ يظهر لك وحدك إن كان "بريء 100%" أو "مشتبه به (شارد/مشتّت)".',
         needsTarget: true
       },
       {
         id: 'silence_30',
-        title: 'الصمت الإجباري',
-        badge: 'كتم 30 ثانية',
+        title: 'الصمت الإجباري (30 ث)',
+        badge: 'كتم إجباري',
+        roleScope: 'all', // للجميع
         color: 'from-slate-600 to-zinc-900',
-        desc: 'اختر لاعباً لمنعه من الكلام 30 ثانية (يكتم مايكه في الأونلاين أو ينبهه في المجلس).',
+        desc: 'اختر لاعباً لمنعه من الكلام 30 ثانية بعدّ تنازلي حي (يقفل مايكه إجبارياً في الأونلاين أو ينبهه في المجلس).',
         needsTarget: true
       },
       {
-        id: 'hint_or_elim',
-        title: 'كشف حرف / حذف خيارين',
-        badge: 'مساعدة ذكية',
+        id: 'reveal_letter_rogue',
+        title: 'كشف حرف من السالفة',
+        badge: 'حصرية للشارد',
+        roleScope: 'rogue_only', // للشارد فقط
         color: 'from-fuchsia-600 to-purple-950',
-        desc: 'إن كنت بريئاً تكشف لك حرفاً من الكلمة، وإن كنت الشارد تحذف لك خيارين غلط بالنهاية!',
+        desc: 'تكشف لك حرفاً حقيقياً من الكلمة السرية، وتظهر لك في التخمين النهائي مع 3 خيارات على الأقل بنفس الحرف!',
         needsTarget: false
       }
     ];
@@ -506,6 +549,7 @@
       roomData: null,
       wasMemberInRoom: false,
       alertBanner: '',
+      alertType: 'warn', // 'success' | 'warn' | 'error'
       showSecretCard: false,
       myPersonalQuestionIdx: 0,
       showSecretChat: false,
@@ -514,7 +558,7 @@
       halfTruthResult: null,
       showVipModal: false,
       showHostModal: false,
-      // حالة الصوت WebRTC المستقرة 100%
+      // حالة الصوت WebRTC
       micEnabled: false,
       localStream: null,
       peers: {},
@@ -537,8 +581,9 @@
       render();
     }
 
-    function setAlert(msg) {
+    function setAlert(msg, type = 'warn') {
       state.alertBanner = msg;
+      state.alertType = type;
       render();
       if (msg) {
         setTimeout(() => {
@@ -556,7 +601,7 @@
     }
 
     // ==========================================
-    // 6. محرك المحادثة الصوتية الجماعية (WebRTC ثنائي الاتجاه المستقر في Safari)
+    // 6. محرك المحادثة الصوتية الجماعية (WebRTC)
     // ==========================================
     const RTC_CONFIG = {
       iceServers: [
@@ -673,13 +718,8 @@
         }
       };
 
-      pc.oniceconnectionstatechange = () => {
-        updateConnectedAudioCount();
-      };
-      pc.onconnectionstatechange = () => {
-        updateConnectedAudioCount();
-      };
-
+      pc.oniceconnectionstatechange = () => updateConnectedAudioCount();
+      pc.onconnectionstatechange = () => updateConnectedAudioCount();
       return pc;
     }
 
@@ -704,14 +744,12 @@
         const msg = snap.val();
         snap.ref.remove();
         if (!msg || !msg.from || msg.from === state.myId) return;
-
         const fromId = msg.from;
 
         if (msg.type === 'offer') {
           const pc = buildPeerConnection(fromId, false);
           try {
             await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
-
             const audioTrack = (state.micEnabled && state.localStream) ? state.localStream.getAudioTracks()[0] : null;
             const transceivers = pc.getTransceivers();
             if (transceivers.length > 0) {
@@ -786,6 +824,13 @@
       updateConnectedAudioCount();
     }
 
+    function getMySilenceSecondsLeft() {
+      const silence = state.roomData?.round?.cardEffects?.silence;
+      if (!silence || silence.targetId !== state.myId) return 0;
+      const left = Math.ceil((silence.until - Date.now()) / 1000);
+      return left > 0 ? left : 0;
+    }
+
     async function toggleMic(forceMute = false) {
       if (state.roomData?.mode !== 'online') return;
       unlockAllRemoteAudios();
@@ -806,9 +851,9 @@
         return;
       }
 
-      const silence = state.roomData?.round?.cardEffects?.silence;
-      if (silence && silence.targetId === state.myId && Date.now() < silence.until) {
-        return setAlert('🤫 أنت تحت تأثير بطاقة الصمت الإجباري حالياً!');
+      const silenceLeft = getMySilenceSecondsLeft();
+      if (silenceLeft > 0) {
+        return setAlert(`🤫 مايكك مقفول إجبارياً لمدة ${silenceLeft} ثانية بسبب بطاقة الصمت!`, 'error');
       }
 
       try {
@@ -818,7 +863,6 @@
         monitorLocalVoice(stream);
 
         const audioTrack = stream.getAudioTracks()[0];
-
         const playerIds = Object.keys(state.roomData.players || {});
         for (const pid of playerIds) {
           if (pid === state.myId) continue;
@@ -835,7 +879,7 @@
         render();
       } catch (err) {
         state.micEnabled = false;
-        setAlert('⚠️ المتصفح رفض تشغيل المايك! تأكد من السماح بالمايكروفون للموقع.');
+        setAlert('⚠️ المتصفح رفض تشغيل المايك! تأكد من السماح بالمايكروفون للموقع.', 'error');
       }
     }
 
@@ -901,7 +945,7 @@
 
     async function createRoom() {
       const name = state.myName.trim();
-      if (!name) return setAlert('اكتب اسمك أولاً قبل إنشاء الغرفة!');
+      if (!name) return setAlert('⚠️ اكتب اسمك أولاً قبل إنشاء الغرفة!', 'warn');
       localStorage.setItem('shard_name', name);
       localStorage.setItem('shard_avatar', state.myAvatar);
 
@@ -937,22 +981,22 @@
     async function joinRoom() {
       const name = state.myName.trim();
       const code = state.roomCodeInput.trim().toUpperCase();
-      if (!name) return setAlert('اكتب اسمك أولاً!');
-      if (code.length < 4) return setAlert('أدخل رمز الغرفة الصحيح!');
+      if (!name) return setAlert('⚠️ اكتب اسمك أولاً قبل الدخول!', 'warn');
+      if (code.length < 4) return setAlert('⚠️ أدخل رمز الغرفة الصحيح!', 'warn');
 
       localStorage.setItem('shard_name', name);
       localStorage.setItem('shard_avatar', state.myAvatar);
 
       const snap = await db.ref('rooms/' + code).once('value');
       if (!snap.exists()) {
-        return setAlert('الغرفة غير موجودة! تأكد من الرمز.');
+        return setAlert('❌ الغرفة غير موجودة! تأكد من الرمز.', 'error');
       }
 
       const data = snap.val();
       const players = data.players || {};
 
       if (data.locked && !players[state.myId]) {
-        return setAlert('🔒 الهوست قفل الغرفة ولا يمكن الانضمام حالياً.');
+        return setAlert('🔒 الهوست قفل الغرفة ولا يمكن الانضمام حالياً.', 'error');
       }
 
       const takenAvatars = Object.values(players)
@@ -1001,7 +1045,7 @@
           state.currentRoomCode = null;
           state.roomData = null;
           state.wasMemberInRoom = false;
-          setAlert('تم إغلاق الغرفة من قبل الهوست.');
+          setAlert('تم إغلاق الغرفة من قبل الهوست.', 'warn');
           return;
         }
 
@@ -1016,7 +1060,7 @@
           state.currentRoomCode = null;
           state.roomData = null;
           state.wasMemberInRoom = false;
-          setAlert('🚫 تم إخراجك من الغرفة بواسطة الهوست.');
+          setAlert('🚫 تم إخراجك من الغرفة بواسطة الهوست.', 'error');
           return;
         }
 
@@ -1029,7 +1073,7 @@
           state._lastMuteTs = data.muteAllTimestamp;
           if (state.micEnabled && data.hostId !== state.myId) {
             toggleMic(true);
-            setAlert('🔇 قام الهوست بكتم مايكات الجميع.');
+            setAlert('🔇 قام الهوست بكتم مايكات الجميع.', 'warn');
           }
         }
 
@@ -1076,7 +1120,7 @@
     }
 
     // ==========================================
-    // 8. صلاحيات الهوست وإدارة الجولات (بدون أي تعليق في الانتقالات)
+    // 8. صلاحيات الهوست، التحكم بالوقت، وتوزيع البطاقات الذكي
     // ==========================================
     function isHost() {
       return state.roomData && state.roomData.hostId === state.myId;
@@ -1086,7 +1130,7 @@
       if (!state.currentRoomCode || !state.roomData) return;
       const players = Object.values(state.roomData.players || {});
       if (players.some(p => p.id !== state.myId && p.avatar === avatarId)) {
-        return setAlert('هذه الصورة محجوزة للاعب آخر في الغرفة!');
+        return setAlert('هذه الصورة محجوزة للاعب آخر في الغرفة!', 'warn');
       }
       playAnimalSound(avatarId);
       state.myAvatar = avatarId;
@@ -1113,7 +1157,7 @@
       if (!isHost() || targetId === state.myId) return;
       await db.ref(`rooms/${state.currentRoomCode}/hostId`).set(targetId);
       state.showHostModal = false;
-      setAlert('👑 تم نقل تاج الهوست بنجاح.');
+      setAlert('👑 تم نقل تاج الهوست بنجاح.', 'success');
     }
 
     async function resetAllScores() {
@@ -1124,7 +1168,7 @@
       });
       await db.ref(`rooms/${state.currentRoomCode}`).update(updates);
       state.showHostModal = false;
-      setAlert('🔄 تم تصفير نقاط جميع اللاعبين.');
+      setAlert('🔄 تم تصفير نقاط جميع اللاعبين.', 'success');
     }
 
     async function triggerMuteAll() {
@@ -1133,11 +1177,60 @@
       state.showHostModal = false;
     }
 
+    // إيقاف الوقت مؤقتاً أو استئنافه من الهوست
+    async function togglePauseRound() {
+      if (!isHost() || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
+      const round = state.roomData.round;
+      const now = Date.now();
+
+      if (round.isPaused) {
+        const remainingMs = round.pausedRemainingMs || 60000;
+        await db.ref(`rooms/${state.currentRoomCode}/round`).update({
+          isPaused: false,
+          pausedRemainingMs: null,
+          endsAt: now + remainingMs
+        });
+      } else {
+        const remainingMs = Math.max(5000, (round.endsAt || now) - now);
+        await db.ref(`rooms/${state.currentRoomCode}/round`).update({
+          isPaused: true,
+          pausedRemainingMs: remainingMs
+        });
+      }
+    }
+
+    // تمديد الوقت +30 ثانية من الهوست
+    async function extendRoundTime(extraSeconds = 30) {
+      if (!isHost() || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
+      const round = state.roomData.round;
+      if (round.isPaused) {
+        const nextRem = (round.pausedRemainingMs || 30000) + extraSeconds * 1000;
+        await db.ref(`rooms/${state.currentRoomCode}/round/pausedRemainingMs`).set(nextRem);
+      } else {
+        const base = Math.max(Date.now(), round.endsAt || Date.now());
+        await db.ref(`rooms/${state.currentRoomCode}/round/endsAt`).set(base + extraSeconds * 1000);
+      }
+      setAlert(`⏱️ تم تمديد وقت النقاش +${extraSeconds} ثانية!`, 'success');
+    }
+
+    // تمرير دور السؤال (فلان يسأل فلان)
+    async function advanceQuestionTurn() {
+      if (!state.currentRoomCode || state.roomData?.status !== 'playing' || !state.roomData?.round) return;
+      const round = state.roomData.round;
+      const order = round.turnOrder || [];
+      if (order.length < 2) return;
+      const currentIdx = round.turnIndex || 0;
+      const askerId = order[currentIdx % order.length];
+      if (state.myId !== askerId && !isHost()) return;
+
+      await db.ref(`rooms/${state.currentRoomCode}/round/turnIndex`).set(currentIdx + 1);
+    }
+
     async function startRound() {
       if (!isHost() || !state.roomData) return;
       const playersList = Object.values(state.roomData.players || {});
       if (playersList.length < 3) {
-        return setAlert('تحتاج 3 لاعبين على الأقل لبدء الجولة!');
+        return setAlert('⚠️ تحتاج 3 لاعبين على الأقل لبدء الجولة!', 'warn');
       }
 
       const topicId = state.roomData.settings?.topicId || 'food';
@@ -1145,24 +1238,55 @@
 
       const shuffledWords = [...topic.words].sort(() => Math.random() - 0.5);
       const secretWord = shuffledWords[0];
-      const guessOptions = shuffledWords.slice(0, 8).sort(() => Math.random() - 0.5);
 
       const shuffledPlayers = [...playersList].sort(() => Math.random() - 0.5);
       const rogueId = shuffledPlayers[0].id;
       const enableDecoy = state.roomData.settings?.enableDecoy && playersList.length >= 4;
       const decoyId = enableDecoy ? shuffledPlayers[1].id : null;
 
-      // اختيار لاعب واحد عشوائياً ليحصل على بطاقة قوة خاصة في هذه الجولة
-      const cardHolderPlayer = shuffledPlayers[Math.floor(Math.random() * shuffledPlayers.length)];
-      const randomCard = POWER_CARDS[Math.floor(Math.random() * POWER_CARDS.length)];
+      // ترتيب عشوائي لدور الأسئلة بين جميع اللاعبين
+      const turnOrder = [...playersList].sort(() => Math.random() - 0.5).map(p => p.id);
 
-      let eliminatedOptions = [];
+      // اختيار لاعب واحد عشوائياً ثم اختيار بطاقة تناسب دوره 100%
+      const cardHolderPlayer = shuffledPlayers[Math.floor(Math.random() * shuffledPlayers.length)];
+      const holderIsRogue = (cardHolderPlayer.id === rogueId);
+      const holderIsDecoy = Boolean(decoyId && cardHolderPlayer.id === decoyId);
+
+      const eligibleCards = POWER_CARDS.filter(c => {
+        if (c.roleScope === 'rogue_only') return holderIsRogue;
+        if (c.roleScope === 'innocent_only') return (!holderIsRogue && !holderIsDecoy);
+        return true;
+      });
+      const chosenCard = eligibleCards[Math.floor(Math.random() * eligibleCards.length)];
+
+      // تجهيز الحرف المكشوف وقائمة الخيارات الـ 8 (بحيث تحتوي على 3 كلمات على الأقل بنفس الحرف إذا كانت بطاقة كشف الحرف)
       let revealedLetter = '';
-      if (randomCard.id === 'hint_or_elim') {
-        const wrongOnes = guessOptions.filter(w => w !== secretWord);
-        eliminatedOptions = wrongOnes.slice(0, 2);
-        const cleanChars = secretWord.replace(/\s+/g, '');
-        revealedLetter = cleanChars[Math.floor(Math.random() * cleanChars.length)] || secretWord[0];
+      let guessOptions = [];
+
+      if (chosenCard.id === 'reveal_letter_rogue') {
+        const cleanChars = secretWord.replace(/\s+/g, '').split('');
+        // نبحث عن حرف في الكلمة السرية موجود في أكبر عدد من كلمات نفس الموضوع
+        let bestChar = cleanChars[0];
+        let bestMatches = [];
+        for (const ch of cleanChars) {
+          const matches = topic.words.filter(w => w !== secretWord && w.includes(ch));
+          if (matches.length > bestMatches.length) {
+            bestMatches = matches;
+            bestChar = ch;
+          }
+        }
+        revealedLetter = bestChar;
+
+        const sameLetterWords = bestMatches.sort(() => Math.random() - 0.5).slice(0, 3);
+        const otherWords = topic.words
+          .filter(w => w !== secretWord && !sameLetterWords.includes(w))
+          .sort(() => Math.random() - 0.5);
+
+        guessOptions = [secretWord, ...sameLetterWords, ...otherWords]
+          .slice(0, 8)
+          .sort(() => Math.random() - 0.5);
+      } else {
+        guessOptions = shuffledWords.slice(0, 8).sort(() => Math.random() - 0.5);
       }
 
       const discussionSeconds = state.roomData.settings?.discussionSeconds || 150;
@@ -1176,15 +1300,18 @@
         guessOptions,
         rogueId,
         decoyId,
+        turnOrder,
+        turnIndex: 0,
+        isPaused: false,
+        pausedRemainingMs: null,
         endsAt: Date.now() + discussionSeconds * 1000,
         votes: {},
         rogueGuess: null,
         secretChat: {},
         powerCard: {
           holderId: cardHolderPlayer.id,
-          cardId: randomCard.id,
+          cardId: chosenCard.id,
           used: false,
-          eliminatedOptions,
           revealedLetter
         },
         cardEffects: {}
@@ -1201,6 +1328,7 @@
       if (state.roomData.status !== 'playing') return;
       await db.ref(`rooms/${state.currentRoomCode}`).update({
         status: 'voting',
+        'round/isPaused': false,
         'round/votingEndsAt': Date.now() + 45000
       });
     }
@@ -1370,7 +1498,7 @@
     }
 
     // ==========================================
-    // 11. حلقة المؤقت التلقائية (تمنع أي تعليق نهائياً)
+    // 11. حلقة المؤقت التلقائية + تحديث العد التنازلي للصمت الإجباري
     // ==========================================
     function setupTimerLoop() {
       if (state.tickInterval) return;
@@ -1382,7 +1510,21 @@
         const now = Date.now();
         const phaseKey = `${round.roundId}_${data.status}`;
 
-        if (data.status === 'playing' && round.endsAt) {
+        // تحديث عدادات الصمت الإجباري الحية في الشاشة
+        const silence = round.cardEffects?.silence;
+        if (silence) {
+          const sLeft = Math.max(0, Math.ceil((silence.until - now) / 1000));
+          const bannerCountdown = document.getElementById('silence-banner-countdown');
+          const micCountdown = document.getElementById('mic-silence-countdown');
+          if (bannerCountdown) bannerCountdown.textContent = sLeft + ' ثانية';
+          if (micCountdown) micCountdown.textContent = sLeft + ' ث';
+          if (sLeft === 0 && !state._silenceClearedFor) {
+            state._silenceClearedFor = silence.until;
+            render();
+          }
+        }
+
+        if (data.status === 'playing' && round.endsAt && !round.isPaused) {
           if (now >= round.endsAt && isHost() && state.lastPhaseKey !== phaseKey) {
             state.lastPhaseKey = phaseKey;
             forceStartVoting();
@@ -1404,14 +1546,19 @@
 
         const timerEl = document.getElementById('live-timer');
         if (timerEl) {
-          let targetTs = 0;
-          if (data.status === 'playing') targetTs = round.endsAt || 0;
-          else if (data.status === 'voting') targetTs = round.votingEndsAt || 0;
-          else if (data.status === 'rogue_guess') targetTs = round.guessEndsAt || 0;
-          const left = Math.max(0, Math.ceil((targetTs - now) / 1000));
-          timerEl.textContent = left + ' ث';
+          if (data.status === 'playing' && round.isPaused) {
+            const pLeft = Math.max(0, Math.ceil((round.pausedRemainingMs || 0) / 1000));
+            timerEl.textContent = pLeft + ' ث ⏸️';
+          } else {
+            let targetTs = 0;
+            if (data.status === 'playing') targetTs = round.endsAt || 0;
+            else if (data.status === 'voting') targetTs = round.votingEndsAt || 0;
+            else if (data.status === 'rogue_guess') targetTs = round.guessEndsAt || 0;
+            const left = Math.max(0, Math.ceil((targetTs - now) / 1000));
+            timerEl.textContent = left + ' ث';
+          }
         }
-      }, 750);
+      }, 500);
     }
 
     // ==========================================
@@ -1424,9 +1571,9 @@
         localStorage.setItem('shard_vip', 'true');
         state.showVipModal = false;
         state.vipCodeInput = '';
-        setAlert('👑 تم تفعيل باقة VIP بنجاح! جميع المواضيع الـ 13 مفتوحة لك.');
+        setAlert('👑 تم تفعيل باقة VIP بنجاح! جميع المواضيع الـ 13 مفتوحة لك.', 'success');
       } else {
-        setAlert('كود التفعيل غير صحيح! جرب SHARD2026');
+        setAlert('❌ كود التفعيل غير صحيح! جرب SHARD2026', 'error');
       }
     }
 
@@ -1441,9 +1588,9 @@
       const text = `حياك في لعبة «مين الشارد؟» 🕵️‍♂️\nرمز الغرفة: ${code}\nادخل مباشرة من الرابط:\n${url}`;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(text);
-        setAlert('📋 تم نسخ رابط الدعوة ورمز الغرفة! الصقه في الواتساب.');
+        setAlert('✅ تم نسخ رابط الدعوة ورمز الغرفة بنجاح! الصقه في الواتساب.', 'success');
       } else {
-        setAlert('رمز الغرفة: ' + code);
+        setAlert('📋 رمز الغرفة: ' + code, 'success');
       }
     }
 
@@ -1453,6 +1600,12 @@
     function render() {
       const app = document.getElementById('app');
       if (!app) return;
+
+      const alertStyles = state.alertType === 'success'
+        ? 'bg-emerald-500/20 border-emerald-600 text-emerald-900 dark:text-emerald-200'
+        : state.alertType === 'error'
+          ? 'bg-rose-500/20 border-rose-600 text-rose-900 dark:text-rose-200'
+          : 'bg-amber-400/30 border-amber-600 text-amber-950 dark:text-amber-200';
 
       const topBar = `
         <header class="flex items-center justify-between mb-4 py-2">
@@ -1467,7 +1620,7 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button onclick="state.showVipModal = true; render();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.isVip ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'elevated-surface'}">
+            <button onclick="state.showVipModal = true; render();" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.isVip ? 'bg-amber-500/25 text-amber-500 border border-amber-500/40' : 'elevated-surface'}">
               ${state.isVip ? '👑 VIP مفعّل' : '🔓 تفعيل VIP'}
             </button>
             <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl elevated-surface flex items-center justify-center text-sm font-bold" title="تغيير المظهر">
@@ -1477,7 +1630,8 @@
         </header>
 
         ${state.alertBanner ? `
-          <div class="mb-3 px-4 py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold text-center">
+          <div style="color: ${state.theme === 'light' ? '#0f172a' : '#f8fafc'};"
+            class="mb-3 px-4 py-3 rounded-2xl border-2 text-xs font-black text-center shadow ${alertStyles}">
             ${state.alertBanner}
           </div>
         ` : ''}
@@ -1493,7 +1647,7 @@
                 <p class="text-xs opacity-70 mt-1">اختر شخصيتك واسمك، وحدد طريقة اللعب</p>
               </div>
 
-              <label class="block text-xs font-bold mb-2 opacity-80">اختر صورتك الرمزية (اضغط لسماع الصوت):</label>
+              <label class="block text-xs font-bold mb-2 opacity-80">اختر صورتك الرمزية (اضغط لسماع صوتها):</label>
               <div class="grid grid-cols-4 gap-2.5 mb-4">
                 ${AVATARS.map(av => {
                   const selected = state.myAvatar === av.id;
@@ -1522,7 +1676,7 @@
                   </div>
                   <div>
                     <div class="text-xs font-black">🏠 وضع الجلسة / المجلس (بدون مايك)</div>
-                    <div class="text-[11px] opacity-70">مجتمعين في مكان واحد؛ الكل يدخل من جواله بدون صوت وبدون صدى.</div>
+                    <div class="text-[11px] opacity-70">مجتمعين في مكان واحد؛ يرتب لكم الأدوار بدون صوت وبدون صدى.</div>
                   </div>
                 </button>
 
@@ -1565,12 +1719,13 @@
       const playersList = Object.values(data.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
       const host = isHost();
       const round = data.round || null;
+      const mySilenceLeft = getMySilenceSecondsLeft();
 
       const roomHeader = `
         <div class="card-surface rounded-2xl p-3 mb-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-xs tracking-wider">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-500 font-black text-xs tracking-wider">
                 #${data.code}
               </span>
               <span class="text-[11px] font-bold opacity-80">
@@ -1579,17 +1734,23 @@
             </div>
 
             <div class="flex items-center gap-1.5">
-              ${data.mode === 'online' ? `
-                <button onclick="toggleMic()" class="px-3 py-1.5 rounded-xl text-xs font-black ${state.micEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'}">
-                  ${state.micEnabled ? '🎙️ المايك شغال' : '🔇 افتح المايك'}
-                </button>
-              ` : ''}
+              ${data.mode === 'online' ? (
+                mySilenceLeft > 0 ? `
+                  <button disabled class="px-3 py-1.5 rounded-xl text-xs font-black bg-rose-600 text-white cursor-not-allowed">
+                    🤫 مكتوم (<span id="mic-silence-countdown">${mySilenceLeft} ث</span>)
+                  </button>
+                ` : `
+                  <button onclick="toggleMic()" class="px-3 py-1.5 rounded-xl text-xs font-black ${state.micEnabled ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-500 border border-rose-500/40'}">
+                    ${state.micEnabled ? '🎙️ المايك شغال' : '🔇 افتح المايك'}
+                  </button>
+                `
+              ) : ''}
               ${host ? `
-                <button onclick="state.showHostModal = true; render();" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-black">
+                <button onclick="state.showHostModal = true; render();" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 text-amber-500 border border-amber-500/40 text-xs font-black">
                   👑 الهوست
                 </button>
               ` : ''}
-              <button onclick="leaveRoom()" class="px-2.5 py-1.5 rounded-xl elevated-surface text-xs font-bold text-rose-400">
+              <button onclick="leaveRoom()" class="px-2.5 py-1.5 rounded-xl elevated-surface text-xs font-bold text-rose-500">
                 خروج
               </button>
             </div>
@@ -1597,8 +1758,8 @@
 
           ${data.mode === 'online' && playersList.length > 1 ? `
             <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
-              <span class="opacity-75">الاتصال الصوتي المباشر: <strong id="voice-conn-count" class="text-emerald-400">${state.connectedPeersCount}</strong> / ${playersList.length - 1}</span>
-              <button onclick="unlockAllRemoteAudios(); setAlert('🔊 تم تنشيط السماعة للاستماع لجميع اللاعبين.');" class="text-amber-400 font-bold underline">
+              <span class="opacity-75">الاتصال الصوتي المباشر: <strong id="voice-conn-count" class="text-emerald-500">${state.connectedPeersCount}</strong> / ${playersList.length - 1}</span>
+              <button onclick="unlockAllRemoteAudios(); setAlert('🔊 تم تنشيط السماعة للاستماع لجميع اللاعبين.', 'success');" class="text-amber-500 font-bold underline">
                 🔊 تنشيط السماعة
               </button>
             </div>
@@ -1650,15 +1811,15 @@
                     <div>
                       <div class="text-xs font-black flex items-center gap-1.5">
                         ${p.name}
-                        ${p.id === data.hostId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">👑 هوست</span>' : ''}
-                        ${p.micOn && data.mode === 'online' ? '<span class="text-[10px] text-emerald-400">🎙️</span>' : ''}
+                        ${p.id === data.hostId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500">👑 هوست</span>' : ''}
+                        ${p.micOn && data.mode === 'online' ? '<span class="text-[10px] text-emerald-500">🎙️</span>' : ''}
                         ${p.id === state.myId ? '<span class="text-[10px] opacity-60">(أنت)</span>' : ''}
                       </div>
                       <div class="text-[11px] opacity-70">النقاط: ${p.score || 0}</div>
                     </div>
                   </div>
                   ${host && p.id !== state.myId ? `
-                    <button onclick="kickPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-400 text-[11px] font-bold">
+                    <button onclick="kickPlayer('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-500 text-[11px] font-bold">
                       طرد
                     </button>
                   ` : ''}
@@ -1675,9 +1836,9 @@
                     const active = (data.settings?.topicId || 'food') === t.id;
                     return `
                       <button ${!host ? 'disabled' : `onclick="${lockedTopic ? 'state.showVipModal=true; render();' : `updateRoomSetting('topicId', '${t.id}')`}"`}
-                        class="p-2.5 rounded-xl border text-right text-xs font-bold flex items-center justify-between ${active ? 'border-emerald-500 bg-emerald-500/20 text-emerald-300' : 'elevated-surface border-transparent'} ${!host ? 'opacity-90' : ''}">
+                        class="p-2.5 rounded-xl border text-right text-xs font-bold flex items-center justify-between ${active ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400' : 'elevated-surface border-transparent'} ${!host ? 'opacity-90' : ''}">
                         <span class="truncate">${t.name}</span>
-                        ${lockedTopic ? '<span class="text-[10px] text-amber-400">👑 VIP</span>' : ''}
+                        ${lockedTopic ? '<span class="text-[10px] text-amber-500">👑 VIP</span>' : ''}
                       </button>
                     `;
                   }).join('')}
@@ -1727,48 +1888,103 @@
         const silenceEffect = round.cardEffects?.silence;
         const redirectEffect = round.cardEffects?.redirect;
         const now = Date.now();
+        const silenceSecLeft = silenceEffect ? Math.max(0, Math.ceil((silenceEffect.until - now) / 1000)) : 0;
+
+        // حساب دور الأسئلة (فلان يسأل فلان)
+        const order = (round.turnOrder || []).filter(pid => data.players?.[pid]);
+        const tIdx = round.turnIndex || 0;
+        const askerId = order.length >= 2 ? order[tIdx % order.length] : null;
+        const targetId = order.length >= 2 ? order[(tIdx + 1) % order.length] : null;
+        const askerPlayer = askerId ? data.players[askerId] : null;
+        const targetPlayer = targetId ? data.players[targetId] : null;
+        const canAdvanceTurn = (state.myId === askerId || host);
 
         screenBody = `
-          <div class="card-surface rounded-2xl p-3.5 mb-3 flex items-center justify-between">
-            <div>
-              <div class="text-[11px] opacity-70">الموضوع الحالي</div>
-              <div class="text-sm font-black text-emerald-400">${round.topicName}</div>
+          <!-- شريط الموضوع + المؤقت + أزرار الهوست للتحكم بالوقت -->
+          <div class="card-surface rounded-2xl p-3.5 mb-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-[11px] opacity-70">الموضوع الحالي</div>
+                <div class="text-sm font-black text-emerald-500">${round.topicName}</div>
+              </div>
+              <div class="text-center">
+                <div class="text-[10px] opacity-70">${round.isPaused ? 'الوقت متوقف مؤقتاً' : 'الوقت المتبقي'}</div>
+                <div id="live-timer" class="text-base font-black ${round.isPaused ? 'text-rose-500' : 'text-amber-500'}">-- ث</div>
+              </div>
+              ${host ? `
+                <button onclick="forceStartVoting()" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
+                  🗳️ تصويت فوري
+                </button>
+              ` : ''}
             </div>
-            <div class="text-center">
-              <div class="text-[10px] opacity-70">الوقت المتبقي</div>
-              <div id="live-timer" class="text-base font-black text-amber-400">-- ث</div>
-            </div>
+
             ${host ? `
-              <button onclick="forceStartVoting()" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">
-                🗳️ تصويت فوري
-              </button>
+              <div class="mt-2.5 pt-2.5 border-t border-white/10 flex items-center gap-2">
+                <button onclick="togglePauseRound()" class="flex-1 py-1.5 rounded-xl elevated-surface text-xs font-black ${round.isPaused ? 'text-emerald-500 border border-emerald-500/40' : 'text-amber-500'}">
+                  ${round.isPaused ? '▶️ استئناف الوقت' : '⏸️ إيقاف مؤقت'}
+                </button>
+                <button onclick="extendRoundTime(30)" class="flex-1 py-1.5 rounded-xl elevated-surface text-xs font-black text-sky-400">
+                  ⏱️ +30 ثانية
+                </button>
+              </div>
             ` : ''}
           </div>
 
+          <!-- بطاقة ترتيب الأسئلة (مين يسأل مين) -->
+          ${askerPlayer && targetPlayer ? `
+            <div class="card-surface rounded-2xl p-3 mb-3 border border-emerald-500/35">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-500 text-[10px] font-black shrink-0">
+                    دور السؤال #${tIdx + 1}
+                  </span>
+                  <div class="text-xs font-black truncate">
+                    <span class="text-amber-500">${askerPlayer.name}</span>
+                    <span class="opacity-70 mx-1">⬅️ يسأل ⬅️</span>
+                    <span class="text-emerald-500">${targetPlayer.name}</span>
+                  </div>
+                </div>
+                ${canAdvanceTurn ? `
+                  <button onclick="advanceQuestionTurn()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] shrink-0">
+                    التالي ⏭️
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- تنبيهات البطاقات المفعلة -->
           ${yesNoEffect && now < yesNoEffect.until ? `
-            <div class="mb-3 p-3 rounded-2xl bg-rose-600/25 border border-rose-500 text-center">
-              <div class="text-xs font-black text-rose-300">⚡ بطاقة «نعم أو لا فقط» مفعّلة على: ${data.players?.[yesNoEffect.targetId]?.name || ''}</div>
+            <div class="mb-3 p-3 rounded-2xl bg-rose-600/20 border border-rose-500 text-center">
+              <div class="text-xs font-black text-rose-500">⚡ بطاقة «نعم أو لا فقط» مفعّلة على: ${data.players?.[yesNoEffect.targetId]?.name || ''}</div>
               <div class="text-[11px] opacity-85">ممنوع عليه الشرح؛ يجاوب بنعم أو لا فقط!</div>
             </div>
           ` : ''}
 
-          ${silenceEffect && now < silenceEffect.until ? `
-            <div class="mb-3 p-3 rounded-2xl bg-slate-700/60 border border-slate-400 text-center">
-              <div class="text-xs font-black text-amber-300">🤫 بطاقة «الصمت الإجباري» على: ${data.players?.[silenceEffect.targetId]?.name || ''}</div>
-              <div class="text-[11px] opacity-85">ممنوع من الكلام لمدة 30 ثانية!</div>
+          ${silenceEffect && silenceSecLeft > 0 ? `
+            <div class="mb-3 p-3 rounded-2xl ${silenceEffect.targetId === state.myId ? 'bg-rose-600/25 border-2 border-rose-500' : 'bg-slate-700/40 border border-slate-400'} text-center">
+              <div class="text-xs font-black ${silenceEffect.targetId === state.myId ? 'text-rose-500' : 'text-amber-500'}">
+                ${silenceEffect.targetId === state.myId
+                  ? `🤫 أنت ممنوع من الكلام لمدة: <span id="silence-banner-countdown" class="underline">${silenceSecLeft} ثانية</span>`
+                  : `🤫 بطاقة «الصمت الإجباري» على ${data.players?.[silenceEffect.targetId]?.name || ''}: <span id="silence-banner-countdown">${silenceSecLeft} ثانية</span>`}
+              </div>
+              <div class="text-[11px] opacity-80 mt-0.5">
+                ${data.mode === 'online' ? 'المايك مقفول إجبارياً حتى انتهاء العداد' : 'التزم بالصمت في المجلس حتى انتهاء العداد'}
+              </div>
             </div>
           ` : ''}
 
           ${redirectEffect && now < redirectEffect.until ? `
-            <div class="mb-3 p-3 rounded-2xl bg-amber-500/25 border border-amber-400 text-center">
-              <div class="text-xs font-black text-amber-300">🔄 ${redirectEffect.fromName} حوّل السؤال إلى: ${data.players?.[redirectEffect.targetId]?.name || ''}</div>
+            <div class="mb-3 p-3 rounded-2xl bg-amber-500/20 border border-amber-500 text-center">
+              <div class="text-xs font-black text-amber-500">🔄 ${redirectEffect.fromName} حوّل السؤال إلى: ${data.players?.[redirectEffect.targetId]?.name || ''}</div>
             </div>
           ` : ''}
 
+          <!-- البطاقة السرية + السؤال المقترح الخاص -->
           <div class="card-surface rounded-3xl p-4 mb-3">
             <div class="flex items-center justify-between mb-2">
               <span class="text-xs font-black opacity-80">بطاقتك السرية (لا توريها أحد):</span>
-              <button onclick="state.showSecretCard = !state.showSecretCard; render();" class="px-3 py-1 rounded-xl elevated-surface text-xs font-bold text-amber-400">
+              <button onclick="state.showSecretCard = !state.showSecretCard; render();" class="px-3 py-1 rounded-xl elevated-surface text-xs font-bold text-amber-500">
                 ${state.showSecretCard ? '🙈 إخفاء البطاقة' : '👁️ اكشف بطاقتك'}
               </button>
             </div>
@@ -1776,16 +1992,16 @@
             ${state.showSecretCard ? `
               <div class="p-4 rounded-2xl text-center border ${amIRogue ? 'bg-rose-500/15 border-rose-500/40' : amIDecoy ? 'bg-amber-500/15 border-amber-500/40' : 'bg-emerald-500/15 border-emerald-500/40'}">
                 ${amIRogue ? `
-                  <div class="text-lg font-black text-rose-400 mb-1">🕵️‍♂️ أنت «الشارد»!</div>
+                  <div class="text-lg font-black text-rose-500 mb-1">🕵️‍♂️ أنت «الشارد»!</div>
                   <p class="text-xs opacity-85">ما تعرف الكلمة السرية! اسمع كلامهم وموّه عليهم عشان ما يصيدونك.</p>
-                  ${decoyPlayer ? `<div class="mt-2 text-xs font-bold text-amber-300">🎭 المشتّت اللي يساعدك هو: ${decoyPlayer.name}</div>` : ''}
+                  ${decoyPlayer ? `<div class="mt-2 text-xs font-bold text-amber-500">🎭 المشتّت اللي يساعدك هو: ${decoyPlayer.name}</div>` : ''}
                 ` : amIDecoy ? `
-                  <div class="text-lg font-black text-amber-400 mb-1">🎭 أنت «المشتّت»!</div>
-                  <div class="text-sm font-black my-1">الكلمة السرية: <span class="text-emerald-400">${round.secretWord}</span></div>
-                  <p class="text-xs opacity-85">مهمتك تشتّت اللاعبين وتحمي الشارد: <strong class="text-rose-400">${roguePlayer?.name || ''}</strong></p>
+                  <div class="text-lg font-black text-amber-500 mb-1">🎭 أنت «المشتّت»!</div>
+                  <div class="text-sm font-black my-1">الكلمة السرية: <span class="text-emerald-500">${round.secretWord}</span></div>
+                  <p class="text-xs opacity-85">مهمتك تشتّت اللاعبين وتحمي الشارد: <strong class="text-rose-500">${roguePlayer?.name || ''}</strong></p>
                 ` : `
                   <div class="text-xs opacity-75 mb-1">أنت من أهل السالفة، والكلمة السرية هي:</div>
-                  <div class="text-2xl font-black text-emerald-400 my-1">${round.secretWord}</div>
+                  <div class="text-2xl font-black text-emerald-500 my-1">${round.secretWord}</div>
                   <p class="text-[11px] opacity-75">اسأل بذكاء واكشف مين اللي مو فاهم السالفة!</p>
                 `}
               </div>
@@ -1799,7 +2015,7 @@
             <div class="mt-3 p-3 rounded-2xl elevated-surface border border-white/10">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-[11px] font-black text-sky-400">💡 اقتراح سؤال سري لك وحدك:</span>
-                <button onclick="state.myPersonalQuestionIdx++; render();" class="text-[11px] font-bold text-amber-400 underline">
+                <button onclick="state.myPersonalQuestionIdx++; render();" class="text-[11px] font-bold text-amber-500 underline">
                   تبديل السؤال 🔄
                 </button>
               </div>
@@ -1807,6 +2023,7 @@
             </div>
           </div>
 
+          <!-- بطاقة القوى الخاصة (إن كانت معك في هذه الجولة) -->
           ${amICardHolder && myCard ? `
             <div class="rounded-3xl p-4 mb-3 bg-gradient-to-br ${myCard.color} text-white shadow-xl border border-white/20">
               <div class="flex items-center justify-between mb-1">
@@ -1816,11 +2033,10 @@
               <div class="text-base font-black mb-1">${myCard.title}</div>
               <p class="text-xs opacity-90 leading-relaxed mb-3">${myCard.desc}</p>
 
-              ${myCard.id === 'hint_or_elim' ? `
-                <div class="p-2.5 rounded-xl bg-black/30 text-xs font-black text-amber-200">
-                  ${amIRogue
-                    ? '✅ تم تجهيز البطاقة: في مرحلة التخمين النهائية سيتم حذف خيارين خاطئين لك تلقائياً!'
-                    : `🔤 تلميحك السري: الكلمة السرية تحتوي على حرف « ${pc.revealedLetter} »`}
+              ${myCard.id === 'reveal_letter_rogue' ? `
+                <div class="p-3 rounded-xl bg-black/35 text-xs font-black text-amber-200 text-center">
+                  🔤 الحرف المكشوف لك من الكلمة السرية: <span class="text-lg text-white px-2">« ${pc.revealedLetter} »</span>
+                  <div class="text-[10px] opacity-85 mt-1">ستجد هذا الحرف معك في شاشة التخمين النهائية مع 3 خيارات على الأقل بنفس الحرف!</div>
                 </div>
               ` : pc.used ? `
                 <div class="p-2.5 rounded-xl bg-black/30 text-xs font-black text-center">
@@ -1839,6 +2055,7 @@
             </div>
           ` : ''}
 
+          <!-- قائمة اللاعبين -->
           <div class="card-surface rounded-3xl p-4">
             <div class="text-xs font-black opacity-80 mb-2.5">اللاعبون في النقاش:</div>
             <div class="grid grid-cols-2 gap-2">
@@ -1851,7 +2068,7 @@
                     <span class="text-xs font-bold truncate">${p.name} ${p.micOn && data.mode === 'online' ? '🎙️' : ''}</span>
                   </div>
                   ${host && p.id !== state.myId ? `
-                    <button onclick="kickPlayer('${p.id}')" class="text-[10px] text-rose-400 font-bold px-1.5">طرد</button>
+                    <button onclick="kickPlayer('${p.id}')" class="text-[10px] text-rose-500 font-bold px-1.5">طرد</button>
                   ` : ''}
                 </div>
               `).join('')}
@@ -1870,10 +2087,10 @@
           <div class="card-surface rounded-3xl p-4">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h2 class="text-base font-black text-amber-400">🗳️ وقت التصويت: مين الشارد؟</h2>
+                <h2 class="text-base font-black text-amber-500">🗳️ وقت التصويت: مين الشارد؟</h2>
                 <p class="text-xs opacity-70">صوّت ${votesCount} من ${playersList.length} لاعبين</p>
               </div>
-              <div id="live-timer" class="px-3 py-1.5 rounded-xl elevated-surface font-black text-sm text-rose-400">-- ث</div>
+              <div id="live-timer" class="px-3 py-1.5 rounded-xl elevated-surface font-black text-sm text-rose-500">-- ث</div>
             </div>
 
             <div class="space-y-2.5">
@@ -1909,15 +2126,15 @@
         const roguePlayer = data.players?.[round.rogueId];
         const mostVotedPlayer = round.mostVotedId ? data.players?.[round.mostVotedId] : null;
         const pc = round.powerCard || {};
-        const elimList = (pc.cardId === 'hint_or_elim' && pc.holderId === round.rogueId) ? (pc.eliminatedOptions || []) : [];
+        const hasLetterHint = (pc.cardId === 'reveal_letter_rogue' && pc.holderId === round.rogueId && pc.revealedLetter);
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4">
             <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-black px-3 py-1 rounded-xl ${round.caughtRogue ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}">
+              <span class="text-xs font-black px-3 py-1 rounded-xl ${round.caughtRogue ? 'bg-rose-500/20 text-rose-500' : 'bg-emerald-500/20 text-emerald-500'}">
                 ${round.caughtRogue ? `🎯 صادتكم الأغلبية! الشارد هو ${roguePlayer?.name || ''}` : `😈 نجا الشارد من التصويت! (${roguePlayer?.name || ''})`}
               </span>
-              <div id="live-timer" class="px-3 py-1 rounded-xl elevated-surface font-black text-sm text-amber-400">-- ث</div>
+              <div id="live-timer" class="px-3 py-1 rounded-xl elevated-surface font-black text-sm text-amber-500">-- ث</div>
             </div>
 
             ${mostVotedPlayer ? `
@@ -1928,23 +2145,21 @@
 
             ${amIRogue ? `
               <div class="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-center mb-3">
-                <div class="text-sm font-black text-rose-400">فرصتك الأخيرة يا شارد!</div>
+                <div class="text-sm font-black text-rose-500">فرصتك الأخيرة يا شارد!</div>
                 <div class="text-xs opacity-85 mt-0.5">اختر الكلمة السرية الصحيحة قبل انتهاء الوقت لتكسب +100 نقطة:</div>
+                ${hasLetterHint ? `
+                  <div class="mt-2 px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-500 text-xs font-black text-amber-400">
+                    🔤 تلميح بطاقتك: الكلمة تحتوي على حرف « ${pc.revealedLetter} »
+                  </div>
+                ` : ''}
               </div>
 
               <div class="grid grid-cols-2 gap-2.5">
                 ${(round.guessOptions || []).map(word => {
-                  const isEliminated = elimList.includes(word);
-                  if (isEliminated) {
-                    return `
-                      <div class="p-3 rounded-2xl elevated-surface opacity-35 line-through text-center text-xs font-bold">
-                        ${word} (محذوف)
-                      </div>
-                    `;
-                  }
+                  const matchesHint = hasLetterHint && word.includes(pc.revealedLetter);
                   return `
                     <button onclick="submitRogueGuess('${word}')"
-                      class="p-3.5 rounded-2xl elevated-surface hover:bg-emerald-500/20 border border-white/10 font-black text-xs text-center transition">
+                      class="p-3.5 rounded-2xl elevated-surface hover:bg-emerald-500/20 border ${matchesHint ? 'border-amber-400/70' : 'border-white/10'} font-black text-xs text-center transition">
                       ${word}
                     </button>
                   `;
@@ -1955,7 +2170,7 @@
                 <div class="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 border-2 border-rose-500">
                   ${getAvatarSvg(roguePlayer?.avatar)}
                 </div>
-                <div class="text-base font-black text-rose-400 mb-1">الشارد هو: ${roguePlayer?.name || ''}</div>
+                <div class="text-base font-black text-rose-500 mb-1">الشارد هو: ${roguePlayer?.name || ''}</div>
                 <p class="text-xs opacity-80">يحاول الآن تخمين الكلمة السرية من القائمة... انتظر انتهاء الوقت لرؤية النتيجة!</p>
               </div>
             `}
@@ -1973,13 +2188,13 @@
           <div class="card-surface rounded-3xl p-4">
             <div class="text-center mb-4">
               <div class="text-xs opacity-70">الكلمة السرية كانت</div>
-              <div class="text-2xl font-black text-emerald-400 my-1">${round.secretWord}</div>
+              <div class="text-2xl font-black text-emerald-500 my-1">${round.secretWord}</div>
               <div class="text-xs font-bold mt-1">
-                الشارد: <span class="text-rose-400">${roguePlayer?.name || ''}</span>
-                ${decoyPlayer ? ` | المشتّت: <span class="text-amber-400">${decoyPlayer.name}</span>` : ''}
+                الشارد: <span class="text-rose-500">${roguePlayer?.name || ''}</span>
+                ${decoyPlayer ? ` | المشتّت: <span class="text-amber-500">${decoyPlayer.name}</span>` : ''}
               </div>
               <div class="text-xs mt-1.5 px-3 py-1.5 rounded-xl elevated-surface inline-block">
-                تخمين الشارد: <strong class="${rogueRight ? 'text-emerald-400' : 'text-rose-400'}">${guessedWord}</strong>
+                تخمين الشارد: <strong class="${rogueRight ? 'text-emerald-500' : 'text-rose-500'}">${guessedWord}</strong>
               </div>
             </div>
 
@@ -1988,11 +2203,11 @@
               ${playersList.map((p, idx) => `
                 <div class="flex items-center justify-between p-2.5 rounded-2xl elevated-surface">
                   <div class="flex items-center gap-2.5">
-                    <span class="w-5 text-xs font-black text-amber-400">#${idx + 1}</span>
+                    <span class="w-5 text-xs font-black text-amber-500">#${idx + 1}</span>
                     <div class="w-9 h-9 rounded-full overflow-hidden">${getAvatarSvg(p.avatar)}</div>
                     <span class="text-xs font-black">${p.name}</span>
                   </div>
-                  <span class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 font-black text-xs">
+                  <span class="px-3 py-1 rounded-xl bg-emerald-500/20 text-emerald-500 font-black text-xs">
                     ${p.score || 0} نقطة
                   </span>
                 </div>
@@ -2066,13 +2281,13 @@
       return `
         <div class="fixed bottom-3 left-3 right-3 max-w-md mx-auto z-40 card-surface rounded-3xl p-3.5 border border-amber-500/40 shadow-2xl">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-black text-amber-400">🔒 شات سري (الشارد والمشتّت فقط)</span>
+            <span class="text-xs font-black text-amber-500">🔒 شات سري (الشارد والمشتّت فقط)</span>
             <button onclick="state.showSecretChat = false; render();" class="px-2.5 py-1 rounded-lg elevated-surface text-xs font-bold">إغلاق</button>
           </div>
 
           <div class="max-h-32 overflow-y-auto space-y-1.5 mb-2 p-2 rounded-xl elevated-surface text-xs">
             ${msgs.length === 0 ? '<div class="opacity-60 text-center py-2">نسّق مع شريكك بالخفاء هنا...</div>' : msgs.map(m => `
-              <div class="${m.senderId === state.myId ? 'text-emerald-300' : 'text-amber-300'}">
+              <div class="${m.senderId === state.myId ? 'text-emerald-400' : 'text-amber-400'}">
                 <strong>${m.senderName}:</strong> ${m.text}
               </div>
             `).join('')}
@@ -2108,7 +2323,7 @@
         <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="card-surface rounded-3xl p-5 w-full max-w-sm">
             <div class="flex items-center justify-between mb-3">
-              <h3 class="text-base font-black text-amber-400">👑 لوحة تحكم الهوست</h3>
+              <h3 class="text-base font-black text-amber-500">👑 لوحة تحكم الهوست</h3>
               <button onclick="state.showHostModal=false; render();" class="text-xs font-bold opacity-70">✕</button>
             </div>
 
@@ -2123,7 +2338,7 @@
                 </button>
               ` : ''}
 
-              <button onclick="resetAllScores()" class="w-full p-3 rounded-2xl elevated-surface text-right text-xs font-black text-rose-400">
+              <button onclick="resetAllScores()" class="w-full p-3 rounded-2xl elevated-surface text-right text-xs font-black text-rose-500">
                 🔄 تصفير نقاط جميع اللاعبين
               </button>
             </div>
@@ -2133,7 +2348,7 @@
               ${players.filter(p => p.id !== state.myId).map(p => `
                 <button onclick="transferHost('${p.id}')" class="w-full p-2.5 rounded-xl elevated-surface flex items-center justify-between text-xs font-bold">
                   <span>${p.name}</span>
-                  <span class="text-amber-400">تسليم التاج 👑</span>
+                  <span class="text-amber-500">تسليم التاج 👑</span>
                 </button>
               `).join('') || '<div class="text-[11px] opacity-60">لا يوجد لاعبون آخرون</div>'}
             </div>
@@ -2147,7 +2362,7 @@
       return `
         <div class="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
           <div class="card-surface rounded-3xl p-5 w-full max-w-sm">
-            <h3 class="text-base font-black text-amber-400 mb-1">👑 تفعيل باقة المواضيع الـ 13</h3>
+            <h3 class="text-base font-black text-amber-500 mb-1">👑 تفعيل باقة المواضيع الـ 13</h3>
             <p class="text-xs opacity-75 mb-3">أدخل كود التفعيل لفتح جميع المواضيع الحصرية مدى الحياة على جهازك.</p>
             <input type="text" placeholder="أدخل الكود (مثال: SHARD2026)"
               value="${state.vipCodeInput}"
