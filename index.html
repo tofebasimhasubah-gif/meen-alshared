@@ -234,7 +234,7 @@
     }
 
     // ==========================================
-    // 3. الكاتيجوريات الـ 14 (7 مجانية + 7 VIP) حسب شروطك بالضبط
+    // 3. الكاتيجوريات الـ 14 (7 مجانية + 7 VIP)
     // ==========================================
     const TOPICS = [
       // --- الكاتيجوريات المجانية (7) ---
@@ -399,7 +399,6 @@
         id: 'arab_youtubers',
         name: 'اليوتيوبر العرب',
         vip: true,
-        // حصرياً: أعضاء فالكونز + باور + تي يو (TU) + بيكس (PEAKS) + عبدالله الأوجي + يوتيوبر عرب فوق 3 مليون مشترك
         words: [
           'بندريتا',
           'أبو فلة',
@@ -506,7 +505,7 @@
     ];
 
     // ==========================================
-    // 4. نظام بطاقات القوى الخاصة (مُحدّث بالكامل حسب شروطك)
+    // 4. نظام بطاقات القوى الخاصة
     // ==========================================
     const POWER_CARDS = [
       {
@@ -533,7 +532,7 @@
         id: 'immunity',
         title: 'حصانة البراءة',
         badge: 'حصرية للأبرياء',
-        roleScope: 'innocent_only', // للي جوا السالفة فقط
+        roleScope: 'innocent_only',
         minPlayers: 3,
         color: 'from-emerald-500 to-teal-900',
         desc: 'تحميك بالكامل؛ يظهر اسمك في شاشة التصويت بشكل شفاف ومقفل ولا يستطيع أحد التصويت عليك!',
@@ -564,7 +563,7 @@
         title: 'تجميد المشتبه به',
         badge: '4 لاعبين فأكثر',
         roleScope: 'all',
-        minPlayers: 4, // ما تجي إلا لو 4 أشخاص أو أكثر
+        minPlayers: 4,
         color: 'from-cyan-600 to-slate-900',
         desc: 'اختر لاعباً لحرمانه وتجميد حقه في التصويت خلال هذه الجولة بالكامل!',
         needsTarget: true
@@ -626,11 +625,10 @@
       myPersonalQuestionIdx: 0,
       showSecretChat: false,
       secretChatInput: '',
-      cardTargetModal: null, // { cardId, selectedIds: [] }
+      cardTargetModal: null,
       halfTruthResult: null,
       showVipModal: false,
       showHostModal: false,
-      // نافذة تعليم اللعبة النصية (تفتح تلقائياً لأول مرة فقط، ومتاحة دائماً من الرئيسية)
       showTutorialModal: !hasSeenTutorialBefore,
       // حالة الصوت WebRTC
       micEnabled: false,
@@ -639,6 +637,7 @@
       senders: {},
       iceQueues: {},
       connectedPeersCount: 0,
+      audioBlockedByBrowser: false,
       signalRef: null,
       speakingMap: {},
       tickInterval: null,
@@ -682,24 +681,74 @@
     }
 
     // ==========================================
-    // 6. محرك المحادثة الصوتية الجماعية (WebRTC)
+    // 6. محرك المحادثة الصوتية الجماعية المُحسّن (WebRTC)
     // ==========================================
     const RTC_CONFIG = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' }
-      ]
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun3.l.google.com:19302' }
+      ],
+      iceCandidatePoolSize: 10
     };
 
-    function unlockAllRemoteAudios() {
+    let sharedAudioCtx = null;
+    function resumeAudioContext() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+        if (sharedAudioCtx.state === 'suspended') {
+          sharedAudioCtx.resume().catch(() => {});
+        }
+        return sharedAudioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function unlockAllRemoteAudios(showFeedback = false) {
+      resumeAudioContext();
       const container = document.getElementById('remote-audios');
       if (!container) return;
+      let anyBlocked = false;
       container.querySelectorAll('audio').forEach(a => {
-        if (a.srcObject && a.paused) {
-          a.play().catch(() => {});
+        a.muted = false;
+        a.volume = 1.0;
+        if (a.srcObject) {
+          const p = a.play();
+          if (p !== undefined) {
+            p.then(() => {
+              if (state.audioBlockedByBrowser) {
+                state.audioBlockedByBrowser = false;
+                render();
+              }
+            }).catch(() => {
+              anyBlocked = true;
+            });
+          }
         }
       });
+
+      if (anyBlocked !== state.audioBlockedByBrowser) {
+        state.audioBlockedByBrowser = anyBlocked;
+        render();
+      }
+
+      if (showFeedback) {
+        // إعادة فحص وإعادة ربط أي اتصال صوتي متعثر
+        Object.keys(state.peers).forEach(pid => {
+          const pc = state.peers[pid];
+          if (pc && (pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'disconnected')) {
+            try { pc.close(); } catch (e) {}
+            delete state.peers[pid];
+            delete state.senders[pid];
+          }
+        });
+        syncMeshVoiceConnections();
+        setAlert('🔊 تم تنشيط السماعة وإعادة مزامنة الصوت لجميع اللاعبين.', 'success');
+      }
     }
 
     function updateConnectedAudioCount() {
@@ -726,21 +775,34 @@
         audioEl.autoplay = true;
         audioEl.playsInline = true;
         audioEl.setAttribute('playsinline', '');
+        audioEl.setAttribute('webkit-playsinline', '');
         audioEl.setAttribute('autoplay', '');
         container.appendChild(audioEl);
       }
       audioEl.srcObject = stream;
       audioEl.muted = false;
       audioEl.volume = 1.0;
-      audioEl.play().catch(() => {});
+
+      const playPromise = audioEl.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          if (state.audioBlockedByBrowser) {
+            state.audioBlockedByBrowser = false;
+            render();
+          }
+        }).catch(() => {
+          state.audioBlockedByBrowser = true;
+          render();
+        });
+      }
+
       monitorRemoteVoice(peerId, stream);
     }
 
     function monitorRemoteVoice(peerId, stream) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = resumeAudioContext();
+        if (!ctx) return;
         const src = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
@@ -799,7 +861,12 @@
         }
       };
 
-      pc.oniceconnectionstatechange = () => updateConnectedAudioCount();
+      pc.oniceconnectionstatechange = () => {
+        updateConnectedAudioCount();
+        if (pc.iceConnectionState === 'failed' && isInitiator && state.myId > peerId) {
+          setTimeout(() => initiateOfferToPeer(peerId), 1500);
+        }
+      };
       pc.onconnectionstatechange = () => updateConnectedAudioCount();
       return pc;
     }
@@ -808,7 +875,7 @@
       if (!state.currentRoomCode || peerId === state.myId) return;
       const pc = buildPeerConnection(peerId, true);
       try {
-        const offer = await pc.createOffer();
+        const offer = await pc.createOffer({ offerToReceiveAudio: true });
         await pc.setLocalDescription(offer);
         await db.ref(`rooms/${state.currentRoomCode}/signals/${peerId}`).push({
           from: state.myId,
@@ -839,8 +906,13 @@
               if (audioTrack) {
                 await transceivers[0].sender.replaceTrack(audioTrack);
               }
-            } else if (audioTrack) {
-              state.senders[fromId] = pc.addTrack(audioTrack, state.localStream);
+            } else {
+              // ضمان وجود ممر صوتي ثنائي الاتجاه حتى لو فتح المستقبِل المايك لاحقاً
+              const tr = pc.addTransceiver('audio', { direction: 'sendrecv' });
+              state.senders[fromId] = tr.sender;
+              if (audioTrack) {
+                await tr.sender.replaceTrack(audioTrack);
+              }
             }
 
             const q = state.iceQueues[fromId] || [];
@@ -907,7 +979,7 @@
 
     async function toggleMic(forceMute = false) {
       if (state.roomData?.mode !== 'online') return;
-      unlockAllRemoteAudios();
+      unlockAllRemoteAudios(false);
 
       if (forceMute || state.micEnabled) {
         state.micEnabled = false;
@@ -926,7 +998,17 @@
       }
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return setAlert('⚠️ متصفحك لا يدعم الوصول للمايكروفون أو الرابط غير آمن (HTTPS).', 'error');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
         state.localStream = stream;
         state.micEnabled = true;
         monitorLocalVoice(stream);
@@ -954,9 +1036,8 @@
 
     function monitorLocalVoice(stream) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = resumeAudioContext();
+        if (!ctx) return;
         const src = ctx.createMediaStreamSource(stream);
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 256;
@@ -981,6 +1062,7 @@
 
     function cleanupAudio() {
       state.micEnabled = false;
+      state.audioBlockedByBrowser = false;
       if (state.localStream) {
         state.localStream.getTracks().forEach(t => t.stop());
         state.localStream = null;
@@ -1278,7 +1360,6 @@
       setAlert(`⏱️ تم تمديد وقت السؤال الحالي +${extraSeconds} ثانية!`, 'success');
     }
 
-    // حساب السائل والمسؤول الحاليين في دور السؤال وسقف الأسئلة (عدد اللاعبين × 2)
     function getCurrentTurnInfo(round, playersMap) {
       const order = (round?.turnOrder || []).filter(pid => playersMap?.[pid]);
       const tIdx = round?.turnIndex || 0;
@@ -1288,7 +1369,6 @@
         return { askerId: null, targetId: null, askerPlayer: null, targetPlayer: null, tIdx, maxQuestions };
       }
       const askerId = order[tIdx % activeCount];
-      // في اللفة الثانية نغيّر الإزاحة حتى يسأل اللاعب شخصاً مختلفاً
       const shift = Math.floor(tIdx / activeCount) % (activeCount - 1);
       const targetId = order[(tIdx + 1 + shift) % activeCount];
       return {
@@ -1309,7 +1389,6 @@
       if (!isAutoFromTimer && state.myId !== askerId && !isHost()) return;
 
       const nextIdx = tIdx + 1;
-      // عند اكتمال جميع الأسئلة (عدد اللاعبين × 2) تنتقل اللعبة تلقائياً للتصويت
       if (nextIdx >= maxQuestions) {
         await forceStartVoting();
         return;
@@ -1324,7 +1403,6 @@
       });
     }
 
-    // استخراج بطاقات القوى الخاصة من الجولة (يدعم 1 أو 2)
     function getRoundPowerCardsMap(round) {
       if (!round) return {};
       if (round.powerCards && typeof round.powerCards === 'object') return round.powerCards;
@@ -1356,7 +1434,6 @@
       const maxQuestions = playersList.length * 2;
       const turnDurationSeconds = state.roomData.settings?.turnSeconds || 60;
 
-      // تحديد عدد البطاقات في الجولة (2 مسموح فقط إذا كان العدد 4 لاعبين أو أكثر)
       const requestedCards = state.roomData.settings?.cardCount || 1;
       const actualCardCount = (playersList.length >= 4 && requestedCards === 2) ? 2 : 1;
 
@@ -1407,7 +1484,6 @@
         };
       }
 
-      // تجهيز خيارات التخمين الـ 8
       let guessOptions = [];
       if (revealedLetter) {
         const sameLetterWords = topic.words
@@ -1424,7 +1500,6 @@
         guessOptions = shuffledWords.slice(0, 8).sort(() => Math.random() - 0.5);
       }
 
-      // إذا كان مع الشارد بطاقة استبعاد خيار واحد خاطئ
       if (usedCardIds.includes('eliminate_one_rogue')) {
         const wrongChoices = guessOptions.filter(w => w !== secretWord);
         if (wrongChoices.length > 0) {
@@ -1478,12 +1553,10 @@
       if (targetId === state.myId) return;
 
       const round = state.roomData.round;
-      // التحقق من تجميد صوت اللاعب
       if (round.cardEffects?.frozenVoter?.targetId === state.myId) {
         return setAlert('🧊 صوتك مجمّد في هذه الجولة ولا يمكنك التصويت!', 'error');
       }
 
-      // التحقق من حصانة البراءة للهدف
       const cardsMap = getRoundPowerCardsMap(round);
       const isTargetImmune = Object.values(cardsMap).some(
         c => c.used && c.cardId === 'immunity' && c.holderId === targetId
@@ -1589,7 +1662,7 @@
     }
 
     // ==========================================
-    // 9. تفعيل بطاقات القوى الخاصة (مع التحقق الصارم من الدور)
+    // 9. تفعيل بطاقات القوى الخاصة
     // ==========================================
     function toggleDoubleModalTarget(pid) {
       if (!state.cardTargetModal) return;
@@ -1614,7 +1687,6 @@
 
       const turnInfo = getCurrentTurnInfo(round, state.roomData.players);
 
-      // التحقق من شرط الدور لبطاقة «نعم أو لا فقط» (فقط للسائل الحالي)
       if (card.id === 'yes_no') {
         if (turnInfo.askerId !== state.myId) {
           return setAlert('⏳ لا يمكنك تفعيل «نعم أو لا فقط» الآن! انتظر حتى يأتي دورك كـ (سائل).', 'warn');
@@ -1623,21 +1695,18 @@
         targetPayload = turnInfo.targetId;
       }
 
-      // التحقق من شرط الدور لبطاقة «تحويل السؤال» (فقط للمسؤول الحالي)
       if (card.id === 'redirect_q') {
         if (turnInfo.targetId !== state.myId) {
           return setAlert('⏳ لا يمكنك تفعيل «تحويل السؤال» إلا عندما يوجّه لك السؤال حالياً!', 'warn');
         }
       }
 
-      // فتح نافذة اختيار لاعب واحد
       if (card.needsTarget === true && !targetPayload) {
         state.cardTargetModal = { cardId: card.id, selectedIds: [] };
         render();
         return;
       }
 
-      // فتح نافذة اختيار لاعبين اثنين للمواجهة العلنية
       if (card.needsTarget === 'double' && (!Array.isArray(targetPayload) || targetPayload.length !== 2)) {
         state.cardTargetModal = { cardId: card.id, selectedIds: [] };
         render();
@@ -1957,10 +2026,16 @@
           ${data.mode === 'online' && playersList.length > 1 ? `
             <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
               <span class="opacity-75">الاتصال الصوتي المباشر: <strong id="voice-conn-count" class="text-emerald-500">${state.connectedPeersCount}</strong> / ${playersList.length - 1}</span>
-              <button onclick="unlockAllRemoteAudios(); setAlert('🔊 تم تنشيط السماعة للاستماع لجميع اللاعبين.', 'success');" class="text-amber-500 font-bold underline">
+              <button onclick="unlockAllRemoteAudios(true);" class="text-amber-500 font-bold underline">
                 🔊 تنشيط السماعة
               </button>
             </div>
+          ` : ''}
+
+          ${data.mode === 'online' && state.audioBlockedByBrowser ? `
+            <button onclick="unlockAllRemoteAudios(true)" class="mt-2 w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow">
+              🔇 المتصفح كتم صوت اللاعبين — اضغط هنا لتشغيل السماعة فوراً!
+            </button>
           ` : ''}
         </div>
       `;
@@ -2129,7 +2204,6 @@
         const canAdvanceTurn = (state.myId === turnInfo.askerId || host);
         const isLastQuestion = (turnInfo.tIdx + 1 >= turnInfo.maxQuestions);
 
-        // التحقق هل يُسمح بتفعيل البطاقة في اللحظة الحالية أم مقفلة بالدور
         let cardRoleLockedMsg = '';
         if (myCard && pc && !pc.used) {
           if (myCard.id === 'yes_no' && turnInfo.askerId !== state.myId) {
@@ -2169,7 +2243,7 @@
             ` : ''}
           </div>
 
-          <!-- بطاقة ترتيب الأسئلة (فلان يسأل فلان + عداد سقف الأسئلة) -->
+          <!-- بطاقة ترتيب الأسئلة -->
           ${turnInfo.askerPlayer && turnInfo.targetPlayer ? `
             <div class="card-surface rounded-2xl p-3 mb-3 border border-emerald-500/35">
               <div class="flex items-center justify-between gap-2">
@@ -2265,7 +2339,7 @@
             </div>
           </div>
 
-          <!-- بطاقة القوى الخاصة (إن كانت معك في هذه الجولة) -->
+          <!-- بطاقة القوى الخاصة -->
           ${pc && myCard ? `
             <div class="rounded-3xl p-4 mb-3 bg-gradient-to-br ${myCard.color} text-white shadow-xl border border-white/20">
               <div class="flex items-center justify-between mb-1">
@@ -2336,7 +2410,6 @@
         const votesCount = Object.keys(round.votes || {}).length;
         const cardsMap = getRoundPowerCardsMap(round);
 
-        // قائمة اللاعبين المحصّنين ببطاقة حصانة البراءة
         const immuneIds = Object.values(cardsMap)
           .filter(c => c.used && c.cardId === 'immunity')
           .map(c => c.holderId);
