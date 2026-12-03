@@ -94,14 +94,12 @@
     /* ==========================================
        تدرّج أنيميشن مستويات ندرة بطاقات القوى
        ========================================== */
-    /* 1. البرونزي: توهج خفيف هادئ */
     .rarity-bronze {
       background: linear-gradient(135deg, #78350f 0%, #451a03 100%);
       border: 1.5px solid rgba(217, 119, 6, 0.55);
       box-shadow: 0 4px 14px rgba(180, 83, 9, 0.25);
     }
 
-    /* 2. الفضي: لمعة فضية متحركة متوسطة */
     .rarity-silver {
       background: linear-gradient(135deg, #475569 0%, #1e293b 60%, #334155 100%);
       border: 1.5px solid rgba(226, 232, 240, 0.7);
@@ -124,7 +122,6 @@
       55%, 100% { left: 160%; }
     }
 
-    /* 3. الذهبي: أنيميشن ملكي وتاريخي فخم (أقل من الأبيض الأسطوري) */
     .rarity-gold {
       background: linear-gradient(135deg, #b45309 0%, #78350f 45%, #d97706 100%);
       border: 2px solid #fbbf24;
@@ -152,7 +149,6 @@
       60%, 100% { left: 170%; }
     }
 
-    /* 4. الأبيض الأسطوري: أفخم وأقوى أنيميشن في اللعبة */
     .rarity-white {
       background: linear-gradient(135deg, #f8fafc 0%, #e0f2fe 35%, #ffffff 70%, #bae6fd 100%);
       color: #0f172a !important;
@@ -202,7 +198,6 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* أنيميشن التجميد التاريخي لحظة دخول التصويت */
     @keyframes freezeImpact {
       0% { transform: scale(0.65) translateY(-18px); opacity: 0; filter: brightness(2.2); }
       45% { transform: scale(1.05) translateY(0); opacity: 1; filter: brightness(1.35); }
@@ -597,7 +592,7 @@
       'لوست': 'ناجون من تحطم طائرة على جزيرة استوائية غامضة يكتشفون أن الجزيرة تخفي أسراراً خارقة واختبارات غريبة.',
       'ذا لاست أوف أس': 'رجل متمرس يُكلّف بتهريب فتاة مراهقة عبر أمريكا المدمرة بعد كارثة فطرية قاتلة لأنها تحمل مفتاح علاج البشرية.',
 
-      // --- مسلسلات عربية (بما فيها التاريخية الشهيرة) ---
+      // --- مسلسلات عربية ---
       'طاش ما طاش': 'مسلسل كوميدي سعودي ساخر يعرض قضايا المجتمع في حلقات منفصلة من بطولة ناصر القصبي وعبدالله السدحان.',
       'باب الحارة': 'دراما شامية تدور أحداثها في دمشق القديمة أيام الاحتلال الفرنسي وتسلط الضوء على قيم النخوة وصراعات الحارات.',
       'الزير سالم': 'ملحمة تاريخية عربية تروي قصة الفارس والشاعر عدي بن ربيعة وانتقامه لمقتل أخيه كليب في حرب البسوس الشهيرة.',
@@ -927,7 +922,6 @@
     // 6. نظام بطاقات القوى الـ 9 (4 مستويات ندرة + نسب ظهور موزونة)
     // ==========================================
     const POWER_CARDS = [
-      // --- برونزي (3 بطاقات - ظهور ~40%) ---
       {
         id: 'score_insurance',
         title: 'تأمين النقاط (+25)',
@@ -961,8 +955,6 @@
         desc: 'تلميح يظهر لك وقت التخمين النهائي يخبرك هل الموضوع السري من «كلمة واحدة» أو «كلمتين» (وتكون الخيارات مقسّمة 50% كلمة و50% كلمتين)!',
         needsTarget: false
       },
-
-      // --- فضي (بطاقتان - ظهور ~30%) ---
       {
         id: 'double_vote',
         title: 'الصوت المزدوج (x2)',
@@ -985,8 +977,6 @@
         desc: 'تكشف لك حرفاً حقيقياً من الكلمة السرية، وتضمن وجود 4 خيارات على الأقل في قائمة التخمين تحتوي على نفس الحرف!',
         needsTarget: false
       },
-
-      // --- ذهبي (بطاقتان - ظهور ~20% - أنيميشن ملكي فخم) ---
       {
         id: 'immunity',
         title: 'حصانة البراءة',
@@ -1009,8 +999,6 @@
         desc: 'تستبعد لك خياراً واحداً خاطئاً من قائمة التخمين النهائية وتُقفله حتى تقترب من الموضوع السري!',
         needsTarget: false
       },
-
-      // --- أبيض أسطوري (بطاقتان - أندر بطاقة ~10% - مرة كل 10 جولات تقريباً) ---
       {
         id: 'half_truth',
         title: 'نصف الحقيقة',
@@ -1084,7 +1072,6 @@
       showVipModal: false,
       showHostModal: false,
       showTutorialModal: !hasSeenTutorialBefore,
-      // حالة الصوت WebRTC (TURN + Perfect Negotiation + Watchdog)
       micEnabled: false,
       localStream: null,
       peers: {},
@@ -1098,7 +1085,9 @@
       tickInterval: null,
       voiceWatchdogInterval: null,
       lastPhaseKey: '',
-      lastTurnAutoAdvanceKey: ''
+      lastTurnAutoAdvanceKey: '',
+      lastBotVoteRoundId: '',
+      lastBotGuessRoundId: ''
     };
 
     localStorage.setItem('shard_uid', state.myId);
@@ -1426,10 +1415,11 @@
 
     function syncMeshVoiceConnections() {
       if (!state.roomData || state.roomData.mode !== 'online') return;
-      const playerIds = Object.keys(state.roomData.players || {});
+      const playersMap = state.roomData.players || {};
+      const humanPlayerIds = Object.keys(playersMap).filter(pid => !playersMap[pid]?.isBot);
 
       Object.keys(state.peers).forEach(pid => {
-        if (!playerIds.includes(pid)) {
+        if (!humanPlayerIds.includes(pid)) {
           try { state.peers[pid].close(); } catch (e) {}
           delete state.peers[pid];
           delete state.peerMeta[pid];
@@ -1439,7 +1429,7 @@
         }
       });
 
-      playerIds.forEach(pid => {
+      humanPlayerIds.forEach(pid => {
         if (pid !== state.myId && !state.peers[pid]) {
           ensurePeerConnection(pid);
         }
@@ -1451,8 +1441,9 @@
       if (state.voiceWatchdogInterval) return;
       state.voiceWatchdogInterval = setInterval(() => {
         if (!state.roomData || state.roomData.mode !== 'online') return;
-        const playerIds = Object.keys(state.roomData.players || {});
-        playerIds.forEach(pid => {
+        const playersMap = state.roomData.players || {};
+        const humanPlayerIds = Object.keys(playersMap).filter(pid => !playersMap[pid]?.isBot);
+        humanPlayerIds.forEach(pid => {
           if (pid === state.myId) return;
           const pc = state.peers[pid];
           if (!pc) {
@@ -1506,8 +1497,9 @@
         monitorLocalVoice(stream);
 
         const audioTrack = stream.getAudioTracks()[0];
-        const playerIds = Object.keys(state.roomData.players || {});
-        for (const pid of playerIds) {
+        const playersMap = state.roomData.players || {};
+        const humanPlayerIds = Object.keys(playersMap).filter(pid => !playersMap[pid]?.isBot);
+        for (const pid of humanPlayerIds) {
           if (pid === state.myId) continue;
           const pc = ensurePeerConnection(pid);
           if (state.senders[pid]) {
@@ -1588,7 +1580,7 @@
     }
 
     // ==========================================
-    // 9. إدارة الغرفة في Firebase
+    // 9. إدارة الغرفة في Firebase + البوتات التجريبية
     // ==========================================
     let roomRef = null;
 
@@ -1684,12 +1676,52 @@
       setAlert('اللهم صل وسلم على نبينا محمد ﷺ', 'prophet', 7500);
     }
 
+    // إضافة بوت تجريبي للهوست
+    async function addTestBot() {
+      if (!isHost() || !state.currentRoomCode || !state.roomData) return;
+      const players = Object.values(state.roomData.players || {});
+      if (players.length >= AVATARS.length) {
+        return setAlert(`⚠️ وصلت للحد الأقصى (${AVATARS.length} لاعبين في الغرفة)!`, 'warn');
+      }
+
+      const takenAvatars = players.map(p => p.avatar);
+      const freeAvatar = AVATARS.find(a => !takenAvatars.includes(a.id)) || AVATARS[0];
+      const existingBotsCount = players.filter(p => p.isBot).length;
+      const botNumber = existingBotsCount + 1;
+      const botId = 'bot_' + Math.random().toString(36).substr(2, 6);
+
+      await db.ref(`rooms/${state.currentRoomCode}/players/${botId}`).set({
+        id: botId,
+        name: `بوت ${botNumber} 🤖`,
+        avatar: freeAvatar.id,
+        score: 0,
+        micOn: false,
+        isBot: true,
+        joinedAt: Date.now()
+      });
+    }
+
+    // حذف جميع البوتات التجريبية
+    async function clearAllTestBots() {
+      if (!isHost() || !state.currentRoomCode || !state.roomData?.players) return;
+      const updates = {};
+      Object.values(state.roomData.players).forEach(p => {
+        if (p.isBot) {
+          updates[`players/${p.id}`] = null;
+        }
+      });
+      await db.ref(`rooms/${state.currentRoomCode}`).update(updates);
+      setAlert('🗑️ تم حذف جميع البوتات التجريبية من الغرفة.', 'success');
+    }
+
     function subscribeToRoom(code) {
       if (roomRef) roomRef.off();
       state.currentRoomCode = code;
       state.wasMemberInRoom = false;
       state.lastPhaseKey = '';
       state.lastTurnAutoAdvanceKey = '';
+      state.lastBotVoteRoundId = '';
+      state.lastBotGuessRoundId = '';
 
       try {
         const newUrl = window.location.pathname + '?room=' + code;
@@ -1725,8 +1757,8 @@
           return;
         }
 
-        const playerIds = Object.keys(players);
-        if (playerIds.length > 0 && !players[data.hostId] && playerIds[0] === state.myId) {
+        const humanIds = Object.keys(players).filter(pid => !players[pid]?.isBot);
+        if (humanIds.length > 0 && !players[data.hostId] && humanIds[0] === state.myId) {
           db.ref(`rooms/${code}/hostId`).set(state.myId);
         }
 
@@ -1747,10 +1779,64 @@
         }
 
         state.roomData = data;
+        handleBotAutomation(data);
         syncMeshVoiceConnections();
         setupTimerLoop();
         render();
       });
+    }
+
+    // تشغيل تصويت وتخمين البوتات تلقائياً عند التجربة
+    function handleBotAutomation(data) {
+      if (!isHost() || !data.round || !state.currentRoomCode) return;
+      const round = data.round;
+      const playersList = Object.values(data.players || {});
+      const bots = playersList.filter(p => p.isBot);
+      if (bots.length === 0) return;
+
+      // 1. تصويت البوتات تلقائياً عند دخول مرحلة التصويت
+      if (data.status === 'voting' && state.lastBotVoteRoundId !== round.roundId) {
+        state.lastBotVoteRoundId = round.roundId;
+        setTimeout(async () => {
+          if (!state.roomData || state.roomData.status !== 'voting' || state.roomData.round?.roundId !== round.roundId) return;
+          const r = state.roomData.round;
+          const cardsMap = getRoundPowerCardsMap(r);
+          const immuneIds = Object.values(cardsMap)
+            .filter(c => c.used && c.cardId === 'immunity')
+            .map(c => c.holderId);
+          const frozenId = r.cardEffects?.frozenVoter?.targetId || null;
+
+          const voteUpdates = {};
+          bots.forEach(bot => {
+            if (frozenId && bot.id === frozenId) return;
+            if (r.votes?.[bot.id]) return;
+            const validTargets = playersList.filter(p => p.id !== bot.id && !immuneIds.includes(p.id));
+            if (validTargets.length > 0) {
+              const pick = validTargets[getSecureRandomInt(validTargets.length)];
+              voteUpdates[`round/votes/${bot.id}`] = pick.id;
+            }
+          });
+
+          if (Object.keys(voteUpdates).length > 0) {
+            await db.ref(`rooms/${state.currentRoomCode}`).update(voteUpdates);
+          }
+        }, 1600);
+      }
+
+      // 2. تخمين البوت تلقائياً إذا كان البوت هو الشارد
+      if (data.status === 'rogue_guess' && state.lastBotGuessRoundId !== round.roundId) {
+        const roguePlayer = data.players?.[round.rogueId];
+        if (roguePlayer?.isBot) {
+          state.lastBotGuessRoundId = round.roundId;
+          setTimeout(async () => {
+            if (!state.roomData || state.roomData.status !== 'rogue_guess' || state.roomData.round?.roundId !== round.roundId) return;
+            const r = state.roomData.round;
+            const validOptions = (r.guessOptions || []).filter(w => !r.eliminatedWord || w !== r.eliminatedWord);
+            const randomChoice = validOptions.length > 0 ? validOptions[getSecureRandomInt(validOptions.length)] : null;
+            await calculateAndShowResults(randomChoice);
+          }, 3000);
+        }
+      }
     }
 
     async function leaveRoom() {
@@ -1798,7 +1884,6 @@
       const updates = {
         'settings/topicId': topicId
       };
-      // عند اختيار أي قسم من تحدي الصور: قفل البطاقات على 0 والمشتت على مغلق تلقائياً
       if (isImageChallengeTopic(topicId)) {
         updates['settings/cardCount'] = 0;
         updates['settings/enableDecoy'] = false;
@@ -1838,6 +1923,9 @@
 
     async function transferHost(targetId) {
       if (!isHost() || targetId === state.myId) return;
+      if (state.roomData?.players?.[targetId]?.isBot) {
+        return setAlert('⚠️ لا يمكن نقل تاج الهوست إلى بوت تجريبي!', 'warn');
+      }
       await db.ref(`rooms/${state.currentRoomCode}/hostId`).set(targetId);
       state.showHostModal = false;
       setAlert('👑 تم نقل تاج الهوست بنجاح.', 'success');
@@ -1967,7 +2055,6 @@
       const turnDurationSeconds = state.roomData.settings?.turnSeconds || 60;
       const roundId = 'r_' + Date.now();
 
-      // إذا كان الوضع «تحدي الصور»
       if (isImgMode) {
         const imgTopic = IMAGE_TOPICS.find(t => t.id === topicId) || IMAGE_TOPICS[0];
         const allIndices = fisherYatesShuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
@@ -2008,16 +2095,18 @@
         return;
       }
 
-      // الوضع العادي (الكاتيجوريات النصية)
       const topic = TOPICS.find(t => t.id === topicId) || TOPICS[0];
       const shuffledWords = fisherYatesShuffle(topic.words);
       const secretWord = shuffledWords[0];
 
-      // 3. توزيع بطاقات القوى بنظام الندرة الموزون
+      // 3. توزيع بطاقات القوى (تُعطى للاعبين الحقيقيين أولاً حتى يجربها اللاعب بنفسه عند الاختبار)
       const requestedCards = state.roomData.settings?.cardCount ?? 1;
       const actualCardCount = requestedCards === 0 ? 0 : ((playersList.length >= 4 && requestedCards === 2) ? 2 : 1);
 
-      const cardHolders = fisherYatesShuffle(playersList).slice(0, actualCardCount);
+      const humanHolders = fisherYatesShuffle(playersList.filter(p => !p.isBot));
+      const botHolders = fisherYatesShuffle(playersList.filter(p => p.isBot));
+      const cardHolders = [...humanHolders, ...botHolders].slice(0, actualCardCount);
+
       const powerCards = {};
       const usedCardIds = [];
 
@@ -2074,7 +2163,6 @@
       let guessOptions = [];
 
       if (hasWordCountHint) {
-        // شرط بطاقة "كشف عدد الكلمات": 50% مواضيع من كلمة واحدة و 50% من كلمتين
         const secretWordsCount = countArabicWords(secretWord);
         const oneWordPool = fisherYatesShuffle(
           topic.words.filter(w => w !== secretWord && countArabicWords(w) === 1)
@@ -2083,7 +2171,7 @@
           topic.words.filter(w => w !== secretWord && countArabicWords(w) >= 2)
         );
 
-        const halfCount = Math.floor(TARGET_GUESS_COUNT / 2); // 5 و 5
+        const halfCount = Math.floor(TARGET_GUESS_COUNT / 2);
         let selectedOne = [];
         let selectedTwo = [];
 
@@ -2101,7 +2189,6 @@
         );
         guessOptions = fisherYatesShuffle([...combined, ...remainingFill].slice(0, TARGET_GUESS_COUNT));
       } else if (revealedLetter) {
-        // ضمان وجود 4 خيارات على الأقل بنفس الحرف المكشوف
         const sameLetterWords = fisherYatesShuffle(
           topic.words.filter(w => w !== secretWord && w.includes(revealedLetter))
         ).slice(0, 4);
@@ -2275,17 +2362,12 @@
           if (votedRight) add += 100;
           if (caughtRogue && !rogueGuessedRight) add += 50;
 
-          // بطاقة الصوت المزدوج (x2): دبل النقاط إذا صوّت للشارد الصحيح
           if (playerCard === 'double_vote' && votedRight) {
             add *= 2;
           }
-
-          // بطاقة تأمين النقاط (+25): +25 إذا صوّت للشارد الصحيح
           if (playerCard === 'score_insurance' && votedRight) {
             add += 25;
           }
-
-          // بطاقة رهان التمويه (+30): +30 إذا الشارد ما عرف الموضوع السري
           if (playerCard === 'camouflage_bet' && !rogueGuessedRight) {
             add += 30;
           }
@@ -2426,7 +2508,7 @@
     }
 
     // ==========================================
-    // 14. تفعيل كود VIP ودوال مساعدة
+    // 14. تفعيل كود VIP ومشاركة الدعوة (قائمة الجوال الأصلية)
     // ==========================================
     function activateVipCode() {
       const code = state.vipCodeInput.trim().toUpperCase();
@@ -2446,12 +2528,29 @@
       return found.svg;
     }
 
-    function copyRoomInvite() {
+    async function copyRoomInvite() {
       const code = state.currentRoomCode;
       const url = window.location.origin + window.location.pathname + '?room=' + code;
-      const text = `حياك في لعبة «مين الشارد؟» 🕵️‍♂️\nرمز الغرفة: ${code}\nادخل مباشرة من الرابط:\n${url}`;
+      const text = `حياك في لعبة «مين الشارد؟» 🕵️‍♂️\nرمز الغرفة: ${code}\nادخل مباشرة من الرابط:`;
+
+      // فتح قائمة المشاركة الأصلية للجوال (واتساب، سناب، تيليقرام...)
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'مين الشارد؟ 🕵️‍♂️',
+            text: text,
+            url: url
+          });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
+
+      // خيار احتياطي للكمبيوتر أو المتصفحات التي لا تدعم قائمة المشاركة
+      const fullText = `${text}\n${url}`;
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(fullText);
         setAlert('✅ تم نسخ رابط الدعوة ورمز الغرفة بنجاح! الصقه في الواتساب.', 'success');
       } else {
         setAlert('📋 رمز الغرفة: ' + code, 'success');
@@ -2587,6 +2686,8 @@
 
       const data = state.roomData;
       const playersList = Object.values(data.players || {}).sort((a, b) => (b.score || 0) - (a.score || 0));
+      const humanPlayersCount = playersList.filter(p => !p.isBot).length;
+      const hasBots = playersList.some(p => p.isBot);
       const host = isHost();
       const round = data.round || null;
 
@@ -2619,9 +2720,9 @@
             </div>
           </div>
 
-          ${data.mode === 'online' && playersList.length > 1 ? `
+          ${data.mode === 'online' && humanPlayersCount > 1 ? `
             <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
-              <span class="opacity-75">الصوت المباشر: <strong id="voice-conn-count" class="text-emerald-500">${state.connectedPeersCount}</strong> / ${playersList.length - 1}</span>
+              <span class="opacity-75">الصوت المباشر: <strong id="voice-conn-count" class="text-emerald-500">${state.connectedPeersCount}</strong> / ${humanPlayersCount - 1}</span>
               <button onclick="unlockAllRemoteAudios(true);" class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-400 font-black border border-amber-500/30">
                 🔄 إعادة ربط الصوت
               </button>
@@ -2648,15 +2749,29 @@
 
         screenBody = `
           <div class="card-surface rounded-3xl p-4 mb-3">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center justify-between mb-3 gap-2">
               <div>
                 <h2 class="font-black text-base">صالة الانتظار (${playersList.length} لاعبين)</h2>
                 <p class="text-[11px] opacity-70">${data.locked ? '🔒 الغرفة مقفلة حالياً' : '🔓 الغرفة مفتوحة للانضمام'}</p>
               </div>
-              <button onclick="copyRoomInvite()" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shadow">
-                📤 دعوة واتساب
+              <button onclick="copyRoomInvite()" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs shadow shrink-0">
+                📤 دعوة ومشاركة
               </button>
             </div>
+
+            <!-- شريط أدوات البوتات التجريبية للهوست -->
+            ${host ? `
+              <div class="mb-3 p-2.5 rounded-2xl border border-sky-500/30 bg-sky-500/10 flex items-center justify-between gap-2">
+                <button onclick="addTestBot()" class="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-600 text-slate-950 font-black text-xs shadow">
+                  🤖 + إضافة بوت للتجربة
+                </button>
+                ${hasBots ? `
+                  <button onclick="clearAllTestBots()" class="py-2 px-3 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/40 font-black text-xs">
+                    🗑️ حذف البوتات
+                  </button>
+                ` : ''}
+              </div>
+            ` : ''}
 
             <div class="mb-3 p-2.5 rounded-2xl elevated-surface">
               <div class="text-[11px] font-bold opacity-80 mb-2">صورتك الرمزية (لا يمكن تكرار نفس الصورة داخل الغرفة):</div>
@@ -2686,7 +2801,7 @@
                       </div>
                       <div class="min-w-0">
                         <div class="text-xs font-black flex items-center gap-1.5 flex-wrap">
-                          ${data.mode === 'online' ? `<span title="${voiceOk ? 'الصوت متصل' : 'جاري ربط الصوت'}">${voiceOk ? '🟢' : '🟡'}</span>` : ''}
+                          ${data.mode === 'online' ? (p.isBot ? '<span>🤖</span>' : `<span title="${voiceOk ? 'الصوت متصل' : 'جاري ربط الصوت'}">${voiceOk ? '🟢' : '🟡'}</span>`) : ''}
                           <span class="truncate">${p.name}</span>
                           ${p.id === data.hostId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-500">👑 هوست</span>' : ''}
                           ${p.micOn && data.mode === 'online' ? '<span class="text-[10px] text-emerald-500">🎙️</span>' : ''}
@@ -2702,7 +2817,7 @@
                       ` : ''}
                       ${host && p.id !== state.myId ? `
                         <button onclick="kickPlayer('${p.id}')" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-500 text-[11px] font-bold mr-1">
-                          طرد
+                          ${p.isBot ? 'حذف' : 'طرد'}
                         </button>
                       ` : ''}
                     </div>
@@ -2769,7 +2884,7 @@
                 </div>
               </div>
 
-              <!-- تحكم الهوست بعدد بطاقات القوى (يقفل على 0 بالشفاف في تحدي الصور) -->
+              <!-- تحكم الهوست بعدد بطاقات القوى -->
               <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface ${isImgSelected ? 'opacity-45' : ''}">
                 <div>
                   <div class="text-xs font-black">🃏 عدد بطاقات القوى في الجولة</div>
@@ -2795,7 +2910,7 @@
                 </div>
               </div>
 
-              <!-- تفعيل دور المشتت (يقفل على مغلق بالشفاف في تحدي الصور) -->
+              <!-- تفعيل دور المشتت -->
               <div class="flex items-center justify-between p-3 rounded-2xl elevated-surface ${isImgSelected ? 'opacity-45' : ''}">
                 <div>
                   <div class="text-xs font-black">🎭 تفعيل دور «المشتّت»</div>
@@ -2901,7 +3016,6 @@
               </div>
 
               <div class="flex items-center justify-between gap-2">
-                <!-- السائل -->
                 <div class="flex-1 flex items-center gap-2 p-2 rounded-xl bg-amber-500/10 border border-amber-400/50 min-w-0">
                   <div class="w-10 h-10 rounded-full overflow-hidden shrink-0 ring-2 ring-amber-400 shadow">
                     ${getAvatarSvg(turnInfo.askerPlayer.avatar)}
@@ -2912,13 +3026,11 @@
                   </div>
                 </div>
 
-                <!-- سهم التوجيه الذهبي -->
                 <div class="flex flex-col items-center shrink-0 px-1">
                   <span class="text-[10px] font-black text-amber-400">يسأل</span>
                   <span class="text-base font-black text-amber-400 leading-none">⬅️</span>
                 </div>
 
-                <!-- المسؤول -->
                 <div class="flex-1 flex items-center gap-2 p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/50 min-w-0">
                   <div class="w-10 h-10 rounded-full overflow-hidden shrink-0 ring-2 ring-emerald-400 shadow">
                     ${getAvatarSvg(turnInfo.targetPlayer.avatar)}
@@ -3000,7 +3112,7 @@
             </div>
           </div>
 
-          <!-- بطاقة القوى الخاصة (بتدرّج أنيميشن البرونزي / الفضي / الذهبي / الأبيض الأسطوري) -->
+          <!-- بطاقة القوى الخاصة -->
           ${pc && myCard ? `
             <div class="rounded-3xl p-4 mb-3 ${rarityClass} ${myCard.rarity === 'white' ? 'text-slate-950' : 'text-white'} shadow-xl">
               <div class="flex items-center justify-between mb-1.5 relative z-10">
@@ -3061,7 +3173,7 @@
             </div>
           ` : ''}
 
-          <!-- قائمة اللاعبين مع حالة الصوت + أزرار تحكم الهوست بالنقاط في منتصف الجولة -->
+          <!-- قائمة اللاعبين -->
           <div class="card-surface rounded-3xl p-4">
             <div class="text-xs font-black opacity-80 mb-2.5">اللاعبون في النقاش ${host ? '(تحكم فوري بالنقاط)' : ''}:</div>
             <div class="space-y-2">
@@ -3075,7 +3187,7 @@
                       </div>
                       <div class="min-w-0">
                         <div class="text-xs font-bold truncate flex items-center gap-1">
-                          ${data.mode === 'online' ? `<span>${voiceOk ? '🟢' : '🟡'}</span>` : ''}
+                          ${data.mode === 'online' ? (p.isBot ? '<span>🤖</span>' : `<span>${voiceOk ? '🟢' : '🟡'}</span>`) : ''}
                           <span>${p.name}</span>
                           ${p.micOn && data.mode === 'online' ? '🎙️' : ''}
                         </div>
@@ -3088,7 +3200,7 @@
                         <button onclick="adjustPlayerScore('${p.id}', 10)" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-400 font-black text-[11px]">+10</button>
                       ` : ''}
                       ${host && p.id !== state.myId ? `
-                        <button onclick="kickPlayer('${p.id}')" class="text-[10px] text-rose-500 font-bold px-1.5">طرد</button>
+                        <button onclick="kickPlayer('${p.id}')" class="text-[10px] text-rose-500 font-bold px-1.5">${p.isBot ? 'حذف' : 'طرد'}</button>
                       ` : ''}
                     </div>
                   </div>
@@ -3123,7 +3235,6 @@
               <div id="live-timer" class="px-3 py-1.5 rounded-xl elevated-surface font-black text-sm text-rose-500">-- ث</div>
             </div>
 
-            <!-- إعلان التجميد التاريخي لحظة دخول التصويت -->
             ${frozenEffect ? `
               <div class="freeze-epic-banner rounded-2xl p-4 mb-3.5 text-center text-white shadow-2xl">
                 <div class="text-2xl mb-1">❄️🧊❄️</div>
@@ -3181,7 +3292,6 @@
               </div>
             `}
 
-            <!-- قائمة الخيارات الظاهرة للشارد (10 خيارات في الوضع العادي أو صور مصغرة في تحدي الصور) -->
             <div class="mt-4 pt-3 border-t border-white/10">
               <div class="text-xs font-black text-sky-400 mb-2">
                 📋 قائمة خيارات التخمين الظاهرة للشارد (${round.topicName}):
@@ -3314,7 +3424,9 @@
                   ${getAvatarSvg(roguePlayer?.avatar)}
                 </div>
                 <div class="text-base font-black text-rose-500 mb-1">الشارد هو: ${roguePlayer?.name || ''}</div>
-                <p class="text-xs opacity-80">يحاول الآن تخمين ${round.isImageMode ? 'الصورة السرية' : 'الكلمة السرية'} من القائمة... انتظر انتهاء الوقت لرؤية النتيجة!</p>
+                <p class="text-xs opacity-80">
+                  ${roguePlayer?.isBot ? '🤖 البوت الشارد يختار تخمينه الآن...' : `يحاول الآن تخمين ${round.isImageMode ? 'الصورة السرية' : 'الكلمة السرية'} من القائمة... انتظر انتهاء الوقت لرؤية النتيجة!`}
+                </p>
               </div>
             `}
           </div>
@@ -3564,12 +3676,12 @@
 
             <div class="text-xs font-bold opacity-80 mb-2">نقل تاج الهوست إلى لاعب آخر:</div>
             <div class="space-y-1.5 max-h-36 overflow-y-auto">
-              ${players.filter(p => p.id !== state.myId).map(p => `
+              ${players.filter(p => p.id !== state.myId && !p.isBot).map(p => `
                 <button onclick="transferHost('${p.id}')" class="w-full p-2.5 rounded-xl elevated-surface flex items-center justify-between text-xs font-bold">
                   <span>${p.name}</span>
                   <span class="text-amber-500">تسليم التاج 👑</span>
                 </button>
-              `).join('') || '<div class="text-[11px] opacity-60">لا يوجد لاعبون آخرون</div>'}
+              `).join('') || '<div class="text-[11px] opacity-60">لا يوجد لاعبون حقيقيون آخرون</div>'}
             </div>
           </div>
         </div>
